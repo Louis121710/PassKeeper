@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses
+[semantic versioning](https://semver.org/).
+
+## [1.0.0]
+
+First complete release.
+
+### Added
+- Encrypted vault (AES-256-GCM, scrypt, a random data key wrapped by the password, PIN and recovery key).
+- Logins, secure notes, cards and identities with tags, favourites, search and a 30-day trash with undo.
+- Vault health report: compromised (Have I Been Pwned, k-anonymity), reused, weak and old passwords, with guided password changes.
+- Built-in authenticator (TOTP) with QR, image, setup-key and Google Authenticator export import, and a "Move my accounts" checklist.
+- System-wide auto-type (default Ctrl+Shift+Space) with window matching, a chooser, and username, password and 2-step-code modes.
+- Quick launch (Ctrl+K), open-in-default-browser sign-in, and resume-where-you-were after an auto-lock.
+- Recovery key, sign-in throttling that survives restarts, an encrypted security log, and password re-confirmation for sensitive actions.
+- Automatic and manual backups with restore; a vault location setting for synced folders with a conflict guard.
+- Importers for Chrome and Edge, Bitwarden, 1Password, LastPass, Dashlane, Samsung Pass and generic CSV, with automatic format detection.
+- Light and dark themes, first-run guide, help and shortcuts, system tray, start with Windows, update check, Windows installer.
+- Opt-in site logos, screenshot blocking and lock on minimise.
+- Unit tests, ESLint, GitHub Actions (CI, CodeQL, release) and Electron fuses in packaged builds.
