@@ -1,24 +1,60 @@
+"use strict";
+// The encrypted vault. Everything secret lives in one file; nothing is ever written to disk in readable form.
+//
+//   password --scrypt--> KEK --unwraps--> DEK (random 256-bit key) --AES-256-GCM--> your data
+//   PIN      --scrypt--> + OS keychain ---> the same DEK        (optional, 5 tries)
+//   recovery key --scrypt--> ---------------> the same DEK        (optional, for a forgotten password)
+//
+// Because the data key (DEK) never changes, changing the password or the PIN only re-wraps it: nothing is re-encrypted.
 const crypto = require('crypto');
 const fs = require('fs');
 const { promisify } = require('util');
+const { base32Encode } = require('../shared/totp');
 
 const scrypt = promisify(crypto.scrypt);
 
 const VERSION = 2;
-const PW_KDF = { N: 2 ** 17, r: 8, p: 1 };   // account password: slow on purpose
-const PIN_KDF = { N: 2 ** 15, r: 8, p: 1 };  // PIN: also sealed by the OS keychain + 5-try limit
+const PW_KDF = { N: 2 ** 17, r: 8, p: 1 };        // account password: slow on purpose
+const PIN_KDF = { N: 2 ** 15, r: 8, p: 1 };       // PIN: also sealed by the OS keychain, plus a 5-try limit
+const RECOVERY_KDF = { N: 2 ** 15, r: 8, p: 1 };  // the recovery key is 160 bits of randomness, so a lighter KDF is plenty
 const MAX_N = 2 ** 20;
 const MAXMEM = 512 * 1024 * 1024;
 const MIN_PASSWORD = 10;
 const MAX_PIN_FAILURES = 5;
+const TRASH_DAYS = 30;     // deleted items can be restored for this long
+const LOG_LIMIT = 300;     // security-activity entries kept (newest first)
+
 const AUTO_LOCK_CHOICES = [0, 1, 5, 15, 30, 60];
-const CLIPBOARD_CHOICES = [0, 15, 30, 60, 120]; // seconds before a copied password is wiped (0 = never)
-const OPEN_CHOICES = ['browser', 'window']; // where "Open login" goes: your normal browser, or PassKeeper's own window with auto-fill
-const AUTOTYPE_KEYS = ['Ctrl+Shift+Space', 'Ctrl+Alt+A', 'Ctrl+Shift+L', 'Ctrl+Alt+Space', 'Ctrl+Alt+Z']; // global shortcuts offered for auto-type (the first free one is used)
-const DEFAULT_SETTINGS = {
-    autoLockMinutes: 5, clipboardClearSeconds: 30, openIn: 'browser', copyOnOpen: true, resumeAfterLock: true,
-    autotype: true, autotypeKey: AUTOTYPE_KEYS[0], autotypeAsk: true, autotypeEnter: false
+const CLIPBOARD_CHOICES = [0, 15, 30, 60, 120];   // seconds before a copied password is wiped (0 = never)
+const OPEN_CHOICES = ['browser', 'window'];       // where "Open login" goes
+const AUTOTYPE_KEYS = ['Ctrl+Shift+Space', 'Ctrl+Alt+A', 'Ctrl+Shift+L', 'Ctrl+Alt+Space', 'Ctrl+Alt+Z']; // the first free one is used
+
+const bool = (v) => !!v;
+const oneOf = (list, cast = (v) => v) => (v) => {
+    const x = cast(v);
+    if (!list.includes(x)) throw new Error('Invalid setting value.');
+    return x;
 };
+// Every setting: its default and how a new value is checked. Unknown keys are ignored.
+const SETTINGS = {
+    autoLockMinutes: { def: 5, check: oneOf(AUTO_LOCK_CHOICES, Number) },
+    clipboardClearSeconds: { def: 30, check: oneOf(CLIPBOARD_CHOICES, Number) },
+    openIn: { def: 'browser', check: oneOf(OPEN_CHOICES) },
+    copyOnOpen: { def: true, check: bool },
+    resumeAfterLock: { def: true, check: bool },
+    autotype: { def: true, check: bool },
+    autotypeKey: { def: AUTOTYPE_KEYS[0], check: oneOf(AUTOTYPE_KEYS) },
+    autotypeAsk: { def: true, check: bool },
+    autotypeEnter: { def: false, check: bool },
+    requireReauth: { def: true, check: bool },       // ask for the password again before sensitive actions
+    blockScreenshots: { def: false, check: bool },   // hide PassKeeper from screenshots and screen sharing
+    lockOnMinimize: { def: false, check: bool },
+    closeToTray: { def: true, check: bool },         // closing the window locks the vault and keeps PassKeeper in the tray
+    openAtLogin: { def: false, check: bool },
+    autoBackup: { def: true, check: bool },
+    siteIcons: { def: false, check: bool }           // downloads site logos (reveals which sites you use), so off by default
+};
+const DEFAULT_SETTINGS = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.def]));
 
 const toBytes = (s) => Buffer.from(String(s).normalize('NFKC'), 'utf8');
 const derive = (secret, saltHex, k) =>
@@ -39,9 +75,10 @@ function unseal(key, box, aad) {
     return Buffer.concat([d.update(Buffer.from(box.data, 'hex')), d.final()]);
 }
 
-// Settings that are bound to each sealed box, so tampering is detected
+// The settings bound to each sealed box, so tampering with them is detected
 const aadWrap = (k) => `passkeeper|v2|wrap|${k.N}|${k.r}|${k.p}|${k.salt}`;
 const aadPin = (k) => `passkeeper|v2|pin|${k.N}|${k.r}|${k.p}|${k.salt}`;
+const aadRecovery = (k) => `passkeeper|v2|recovery|${k.N}|${k.r}|${k.p}|${k.salt}`;
 const AAD_DATA = 'passkeeper|v2|data';
 
 function validKdf(k) {
@@ -63,10 +100,24 @@ function cleanName(name) {
     if (!n || n.length > 40) throw new Error('Profile name must be 1 to 40 characters.');
     return n;
 }
+
+// Recovery keys look like ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567 (32 characters = 160 bits)
+function newRecoveryKey() {
+    return base32Encode(crypto.randomBytes(20)).match(/.{4}/g).join('-');
+}
+function normalizeRecoveryKey(key) {
+    const k = String(key || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+    return k.length === 32 ? k : '';
+}
+
 function normalizeData(d) {
+    const cutoff = Date.now() - TRASH_DAYS * 24 * 3600 * 1000;
+    const arr = (x) => (Array.isArray(x) ? x : []);
     return {
-        credentials: Array.isArray(d && d.credentials) ? d.credentials : [],
-        authenticators: Array.isArray(d && d.authenticators) ? d.authenticators : [], // 2-step code accounts (secrets stay inside the app)
+        credentials: arr(d && d.credentials),
+        authenticators: arr(d && d.authenticators),                  // 2-step code accounts (their secrets never leave the app process)
+        trash: arr(d && d.trash).filter((t) => t && t.item && Date.parse(t.deletedAt) > cutoff), // deleted items, restorable for 30 days
+        log: arr(d && d.log).slice(0, LOG_LIMIT),                    // security activity
         settings: { ...DEFAULT_SETTINGS, ...((d && d.settings) || {}) }
     };
 }
@@ -75,27 +126,36 @@ class VaultStore {
     constructor(filePath, safeStorage) {
         this.filePath = filePath;
         this.safe = safeStorage;
-        this.dek = null;   // the random key that encrypts your data (only in memory while unlocked)
-        this.meta = null;  // everything in the file except the encrypted data
-        this.data = null;  // decrypted { credentials, settings } (only in memory while unlocked)
+        this.dek = null;    // the random key that encrypts your data (only in memory while unlocked)
+        this.meta = null;   // everything in the file except the encrypted data
+        this.data = null;   // the decrypted data (only in memory while unlocked)
+        this._mtime = 0;    // when the file was last changed by us, to notice changes made elsewhere (e.g. another computer via OneDrive)
     }
 
     // ---------- file helpers ----------
     exists() { return fs.existsSync(this.filePath); }
     _read() { return JSON.parse(fs.readFileSync(this.filePath, 'utf8')); }
+    _stamp() { try { this._mtime = fs.statSync(this.filePath).mtimeMs; } catch (e) { this._mtime = 0; } }
     _writeFile(obj) {
         const tmp = this.filePath + '.tmp';
         fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 });
         fs.renameSync(tmp, this.filePath); // atomic swap: a crash can't leave a half-written vault
+        this._stamp();
     }
     _save() {
         this._need();
+        // If another computer or program changed the file after we opened it, saving would silently throw its changes away
+        if (this._mtime && fs.existsSync(this.filePath) && Math.abs(fs.statSync(this.filePath).mtimeMs - this._mtime) > 2) {
+            throw new Error('The vault file was changed by another computer or program. To protect those changes, lock PassKeeper and unlock it again to load the latest version.');
+        }
         this._writeFile({ ...this.meta, box: seal(this.dek, Buffer.from(JSON.stringify(this.data)), AAD_DATA) });
     }
     _need() { if (!this.dek) throw new Error('Vault is locked.'); }
     pinSupported() {
         try { return !!this.safe && this.safe.isEncryptionAvailable(); } catch (e) { return false; }
     }
+    // Point at a different vault file (after moving it, or choosing one from a synced folder). Locks first.
+    setFilePath(p) { this.lock(); this.filePath = p; }
 
     // What the lock screen may know before anyone has signed in
     status() {
@@ -107,7 +167,8 @@ class VaultStore {
             profileName: f.v === VERSION ? f.profile.name : 'My Vault',
             pinEnabled: !!pin,
             pinLength: pin ? pin.len : 0,
-            pinSupported: this.pinSupported()
+            pinSupported: this.pinSupported(),
+            recoveryEnabled: f.v === VERSION && !!f.recovery
         };
     }
 
@@ -118,7 +179,7 @@ class VaultStore {
         checkPassword(password);
         if (pin) {
             checkPin(pin);
-            if (!this.pinSupported()) throw new Error('PIN unlock needs the computer\u2019s secure keychain, which is not available here.');
+            if (!this.pinSupported()) throw new Error('PIN unlock needs the computer’s secure keychain, which is not available here.');
         }
 
         const kdf = { ...PW_KDF, salt: crypto.randomBytes(16).toString('hex') };
@@ -131,10 +192,12 @@ class VaultStore {
             profile: { name, createdAt: new Date().toISOString() },
             kdf,
             wrap: seal(kek, dek, aadWrap(kdf)),
-            pin: null
+            pin: null,
+            recovery: null
         };
         kek.fill(0);
         this.data = normalizeData({ credentials });
+        this._mtime = 0;
 
         try {
             this._save();
@@ -211,6 +274,7 @@ class VaultStore {
         this.dek = dek;
         this.meta = meta;
         this.data = normalizeData(data);
+        this._stamp();
     }
 
     lock() {
@@ -262,34 +326,42 @@ class VaultStore {
     async setPin(pin) {
         this._need();
         checkPin(pin);
-        if (!this.pinSupported()) throw new Error('PIN unlock needs the computer\u2019s secure keychain, which is not available here.');
+        if (!this.pinSupported()) throw new Error('PIN unlock needs the computer’s secure keychain, which is not available here.');
         await this._storePin(String(pin));
     }
     removePin() { this._need(); this.meta.pin = null; this._save(); }
 
     // ---------- account ----------
-    async changePassword(oldPassword, newPassword) {
+    // True if this is the account password. Used before sensitive actions, even though the vault is already unlocked.
+    async verifyPassword(password) {
         this._need();
-        checkPassword(newPassword);
-        const oldKek = await derive(oldPassword, this.meta.kdf.salt, this.meta.kdf);
-        try { unseal(oldKek, this.meta.wrap, aadWrap(this.meta.kdf)); }
-        catch (e) { throw new Error('Your current password is not correct.'); }
-        finally { oldKek.fill(0); }
+        if (typeof password !== 'string' || !password) return false;
+        const kek = await derive(password, this.meta.kdf.salt, this.meta.kdf);
+        try { unseal(kek, this.meta.wrap, aadWrap(this.meta.kdf)); return true; }
+        catch (e) { return false; }
+        finally { kek.fill(0); }
+    }
 
+    async _rewrapPassword(newPassword) {
         const kdf = { ...PW_KDF, salt: crypto.randomBytes(16).toString('hex') };
         const kek = await derive(newPassword, kdf.salt, kdf);
         this.meta.kdf = kdf;
         this.meta.wrap = seal(kek, this.dek, aadWrap(kdf));
         kek.fill(0);
-        this._save(); // your data and PIN keep working: only the key wrapper changed
     }
+
+    async changePassword(oldPassword, newPassword) {
+        this._need();
+        checkPassword(newPassword);
+        if (!(await this.verifyPassword(oldPassword))) throw new Error('Your current password is not correct.');
+        await this._rewrapPassword(newPassword);
+        this._save(); // your data, PIN and recovery key keep working: only the key wrapper changed
+    }
+
     // Permanently deletes the vault file. Only works while unlocked AND with the correct account password.
     async erase(password) {
         this._need();
-        const kek = await derive(password, this.meta.kdf.salt, this.meta.kdf);
-        try { unseal(kek, this.meta.wrap, aadWrap(this.meta.kdf)); }
-        catch (e) { throw new Error('That password is not correct.'); }
-        finally { kek.fill(0); }
+        if (!(await this.verifyPassword(password))) throw new Error('That password is not correct.');
         this.lock();
         for (const f of [this.filePath, this.filePath + '.tmp', this.filePath + '.v1.bak']) {
             try { fs.unlinkSync(f); } catch (e) { /* not there */ }
@@ -297,6 +369,44 @@ class VaultStore {
     }
     rename(name) { this._need(); this.meta.profile.name = cleanName(name); this._save(); }
     getProfile() { this._need(); return { ...this.meta.profile }; }
+
+    // ---------- recovery key ----------
+    // Makes (or replaces) the recovery key and returns it. It is shown to the user once and never stored in readable form.
+    async createRecoveryKey() {
+        this._need();
+        const key = newRecoveryKey();
+        const kdf = { ...RECOVERY_KDF, salt: crypto.randomBytes(16).toString('hex') };
+        const kek = await derive(normalizeRecoveryKey(key), kdf.salt, kdf);
+        this.meta.recovery = { ...kdf, wrap: seal(kek, this.dek, aadRecovery(kdf)) };
+        kek.fill(0);
+        this._save();
+        return key;
+    }
+    hasRecovery() { this._need(); return !!this.meta.recovery; }
+
+    // Unlock with the recovery key instead of the password. Returns true / false.
+    async unlockRecovery(key) {
+        if (!this.exists()) return false;
+        const f = this._read();
+        const norm = normalizeRecoveryKey(key);
+        if (f.v !== VERSION || !f.recovery || !norm || !validKdf(f.recovery)) return false;
+        const kek = await derive(norm, f.recovery.salt, f.recovery);
+        let dek;
+        try { dek = unseal(kek, f.recovery.wrap, aadRecovery(f.recovery)); }
+        catch (e) { return false; }
+        finally { kek.fill(0); }
+        this._open(f, dek);
+        return true;
+    }
+
+    // Forgot the password: prove you have the recovery key and choose a new password. Returns true / false.
+    async resetPasswordWithRecovery(key, newPassword) {
+        checkPassword(newPassword);
+        if (!(await this.unlockRecovery(key))) return false;
+        await this._rewrapPassword(newPassword);
+        this._save();
+        return true;
+    }
 
     // ---------- data ----------
     getAll() { this._need(); return this.data.credentials; }
@@ -306,6 +416,17 @@ class VaultStore {
         this.data.credentials = list;
         this._save();
     }
+    // Saves items and the trash together, in one write, so deleting an item and putting it in the trash is never half-done
+    setAllWithTrash(list, trash) {
+        this._need();
+        if (!Array.isArray(list) || !list.every((x) => x && typeof x === 'object')) throw new Error('Invalid credentials list.');
+        if (!Array.isArray(trash) || !trash.every((t) => t && typeof t === 'object' && t.item && typeof t.deletedAt === 'string')) throw new Error('Invalid trash.');
+        this.data.credentials = list;
+        this.data.trash = trash;
+        this._save();
+    }
+    getTrash() { this._need(); return this.data.trash; }
+
     getAuthenticators() { this._need(); return this.data.authenticators; }
     setAuthenticators(list) {
         this._need();
@@ -313,32 +434,23 @@ class VaultStore {
         this.data.authenticators = list;
         this._save();
     }
+
+    // ---------- security activity (kept inside the encrypted data) ----------
+    addLog(event, detail = '') {
+        this._need();
+        this.data.log.unshift({ t: new Date().toISOString(), e: String(event).slice(0, 40), d: String(detail).slice(0, 120) });
+        this.data.log.length = Math.min(this.data.log.length, LOG_LIMIT);
+        this._save();
+    }
+    getLog() { this._need(); return this.data.log.slice(); }
+
+    // ---------- settings ----------
     getSettings() { this._need(); return { ...this.data.settings }; }
     setSettings(patch) {
         this._need();
         const next = { ...this.data.settings };
-        if (patch && 'autoLockMinutes' in patch) {
-            const m = Number(patch.autoLockMinutes);
-            if (!AUTO_LOCK_CHOICES.includes(m)) throw new Error('Invalid auto-lock value.');
-            next.autoLockMinutes = m;
-        }
-        if (patch && 'clipboardClearSeconds' in patch) {
-            const s = Number(patch.clipboardClearSeconds);
-            if (!CLIPBOARD_CHOICES.includes(s)) throw new Error('Invalid clipboard setting.');
-            next.clipboardClearSeconds = s;
-        }
-        if (patch && 'openIn' in patch) {
-            if (!OPEN_CHOICES.includes(patch.openIn)) throw new Error('Invalid setting.');
-            next.openIn = patch.openIn;
-        }
-        if (patch && 'copyOnOpen' in patch) next.copyOnOpen = !!patch.copyOnOpen;
-        if (patch && 'resumeAfterLock' in patch) next.resumeAfterLock = !!patch.resumeAfterLock;
-        if (patch && 'autotype' in patch) next.autotype = !!patch.autotype;
-        if (patch && 'autotypeAsk' in patch) next.autotypeAsk = !!patch.autotypeAsk;
-        if (patch && 'autotypeEnter' in patch) next.autotypeEnter = !!patch.autotypeEnter;
-        if (patch && 'autotypeKey' in patch) {
-            if (!AUTOTYPE_KEYS.includes(patch.autotypeKey)) throw new Error('Invalid shortcut.');
-            next.autotypeKey = patch.autotypeKey;
+        for (const [key, rule] of Object.entries(SETTINGS)) {
+            if (patch && key in patch) next[key] = rule.check(patch[key]);
         }
         this.data.settings = next;
         this._save();
@@ -348,3 +460,5 @@ class VaultStore {
 module.exports = VaultStore;
 module.exports.AUTOTYPE_KEYS = AUTOTYPE_KEYS;
 module.exports.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+module.exports.TRASH_DAYS = TRASH_DAYS;
+module.exports.normalizeRecoveryKey = normalizeRecoveryKey;

@@ -4,7 +4,8 @@
   "description": "Custom Password Vault",
   "main": "src/main/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test"
   },
   "devDependencies": {
     "electron": "^44.5.1"
