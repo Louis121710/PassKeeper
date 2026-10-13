@@ -52,7 +52,8 @@ const SETTINGS = {
     closeToTray: { def: true, check: bool },         // closing the window locks the vault and keeps PassKeeper in the tray
     openAtLogin: { def: false, check: bool },
     autoBackup: { def: true, check: bool },
-    siteIcons: { def: false, check: bool }           // downloads site logos (reveals which sites you use), so off by default
+    siteIcons: { def: false, check: bool },          // downloads site logos (reveals which sites you use), so off by default
+    onboardingDone: { def: false, check: bool }      // the "getting started" checklist was dismissed
 };
 const DEFAULT_SETTINGS = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.def]));
 

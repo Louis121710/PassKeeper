@@ -79,7 +79,7 @@
         pw = String(pw || '');
         const reasons = [];
         if (!pw) return { score: 0, label: 'Very weak', bits: 0, weak: false, reasons };
-        let bits = bitsOf(pw);
+        const bits = bitsOf(pw);
         let cap = 4;
 
         if (isCommon(pw)) { reasons.push('This is a very common password, or a small change to one. Attackers try these first.'); cap = 0; }

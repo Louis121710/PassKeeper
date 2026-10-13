@@ -1,25 +1,55 @@
+"use strict";
 const { contextBridge, ipcRenderer } = require('electron');
 
 // The page gets ONLY these functions, nothing else from Node or Electron.
+// Every call goes to a handler in the main process that answers { ok: true, ... } or { ok: false, error }.
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld('api', {
+    // sign-in and account
     status: call('status'),
     createProfile: call('create-profile'),
     unlockPassword: call('unlock-password'),
     unlockPin: call('unlock-pin'),
+    recoverVault: call('recover-vault'),
     lock: call('lock'),
     getData: call('get-data'),
     saveCredentials: call('save-credentials'),
+    saveAll: call('save-all'),
     saveSettings: call('save-settings'),
     setPin: call('set-pin'),
     removePin: call('remove-pin'),
     changePassword: call('change-password'),
     renameProfile: call('rename-profile'),
-    importChrome: call('import-chrome'),
+    createRecoveryKey: call('create-recovery-key'),
+    securityLog: call('security-log'),
+    eraseVault: call('erase-vault'),
+
+    // where the vault lives, backups
+    vaultInfo: call('vault-info'),
+    revealVault: call('reveal-vault'),
+    moveVault: call('move-vault'),
+    useVaultFile: call('use-vault-file'),
+    useDefaultVault: call('use-default-vault'),
+    backupVault: call('backup-vault'),
+    backupNow: call('backup-now'),
+    listBackups: call('list-backups'),
+    chooseBackupDir: call('choose-backup-dir'),
+    resetBackupDir: call('reset-backup-dir'),
+    revealBackups: call('reveal-backups'),
+    restoreBackup: call('restore-backup'),
+
+    // import / export
+    importFile: call('import-file'),
+    importSpass: call('import-spass'),
+    exportCsv: call('export-csv'),
+
+    // websites
     openLogin: call('open-login'),
     openExternal: call('open-external'),
-    importSpass: call('import-spass'),
+    siteIcon: call('site-icon'),
+
+    // 2-step codes
     totpList: call('totp-list'),
     totpCodes: call('totp-codes'),
     totpAdd: call('totp-add'),
@@ -27,15 +57,17 @@ contextBridge.exposeInMainWorld('api', {
     totpRemove: call('totp-remove'),
     totpSecret: call('totp-secret'),
     totpScan: call('totp-scan'),
-    exportCsv: call('export-csv'),
-    backupVault: call('backup-vault'),
-    vaultInfo: call('vault-info'),
-    revealVault: call('reveal-vault'),
-    eraseVault: call('erase-vault'),
+
+    // tools
+    saveText: call('save-text'),
     audit: call('audit'),
     generate: call('generate'),
     copy: call('copy'),
     autotypeStatus: call('autotype-status'),
+    appInfo: call('app-info'),
+    checkUpdates: call('check-updates'),
+
+    // events from the main process
     onNotice: (cb) => ipcRenderer.on('notice', (event, message) => cb(message)),
     onActivity: (cb) => ipcRenderer.on('activity', () => cb()),
     onLocked: (cb) => ipcRenderer.on('vault-locked', () => cb())

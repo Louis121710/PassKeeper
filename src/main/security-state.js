@@ -40,6 +40,13 @@ class SecurityState {
         return wait;
     }
 
+    // A wrong PIN or similar attempt that has its own limit: counted for the "failed sign-in attempts" notice, but adds no delay
+    note() {
+        this.s.failedSinceSuccess += 1;
+        this.s.lastFailureAt = this.now();
+        this._save();
+    }
+
     // A correct password: clears the delay and returns how many wrong tries happened since the last good sign-in
     success() {
         const failed = this.s.failedSinceSuccess;

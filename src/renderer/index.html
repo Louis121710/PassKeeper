@@ -15,9 +15,11 @@
     <div class="identity"><div class="avatar-lg" id="doorAv"></div></div>
 
     <div class="lock-card" id="lockCard">
+        <div id="demoBanner" class="demo-banner" hidden></div>
+
         <!-- Create profile (first run) -->
         <div id="panelCreate" hidden>
-            <div class="dots" id="wzDots"><i></i><i></i><i></i></div>
+            <div class="dots" id="wzDots"><i></i><i></i><i></i><i></i></div>
             <div id="wz1">
                 <h2>Create your profile</h2>
                 <p class="sub">Everything you save is encrypted and stays on this computer.</p>
@@ -27,19 +29,33 @@
             </div>
             <div id="wz2" hidden>
                 <h2>Choose an account password</h2>
-                <p class="sub">This is what signs you in. Use at least 10 characters. It can't be recovered, so don't forget it.</p>
-                <input id="cpPass" type="password" placeholder="Account password" autocomplete="new-password">
+                <p class="sub">This is what signs you in. Use at least 10 characters. If you forget it, only your recovery key (next steps) can get you back in.</p>
+                <input id="cpPass" type="password" placeholder="Account password" autocomplete="new-password" aria-label="Account password">
                 <div class="meter"><b id="cpMeterBar"></b></div>
                 <small class="hint" id="cpMeterLabel"></small>
-                <input id="cpPass2" type="password" placeholder="Confirm password" autocomplete="new-password" style="margin-top:10px">
+                <input id="cpPass2" type="password" placeholder="Confirm password" autocomplete="new-password" aria-label="Confirm password" style="margin-top:10px">
                 <div class="row"><button class="ghost" data-act="wiz-back">Back</button><button class="primary" data-act="wiz-next">Continue</button></div>
             </div>
             <div id="wz3" hidden>
                 <h2>Add a quick-unlock PIN</h2>
                 <p class="sub">Optional. A 4 to 8 digit PIN opens your vault faster. Your account password always still works.</p>
-                <input id="cpPin" inputmode="numeric" maxlength="8" placeholder="4 to 8 digits" autocomplete="off">
+                <input id="cpPin" inputmode="numeric" maxlength="8" placeholder="4 to 8 digits" autocomplete="off" aria-label="PIN">
                 <div class="row"><button class="ghost" data-act="wiz-skip">Skip PIN</button><button class="primary" data-act="wiz-finish">Create vault</button></div>
             </div>
+            <div id="wz4" hidden>
+                <h2>Save your recovery key</h2>
+                <p class="sub">If you ever forget your password, this key is the <b>only</b> way back into your vault. Nobody else can reset it for you. Keep it somewhere safe, away from this computer.</p>
+                <div class="keybox" id="wzKey" aria-label="Your recovery key"></div>
+                <div class="key-actions">
+                    <button class="ghost sm" data-act="key-copy" data-ic="copy">Copy</button>
+                    <button class="ghost sm" data-act="key-print" data-ic="download">Print</button>
+                    <button class="ghost sm" data-act="key-save" data-ic="download">Save as file</button>
+                </div>
+                <label class="check"><input type="checkbox" id="wzSaved"> I have saved my recovery key somewhere safe</label>
+                <button class="primary wide" id="wzDone" data-act="wiz-done" disabled>Open my vault</button>
+            </div>
+            <button class="link" data-act="lock-restore">Already have a backup? Restore it</button>
+            <button class="link" data-act="lock-use-file">Use a vault from another folder</button>
         </div>
 
         <!-- Sign in with PIN -->
@@ -55,9 +71,32 @@
         <div id="panelPass" hidden>
             <h2 id="passTitle">Welcome back</h2>
             <p class="sub">Sign in with your account password</p>
-            <input id="lpPass" type="password" placeholder="Account password" autocomplete="current-password">
-            <button class="primary wide" data-act="sign-in">Unlock vault</button>
+            <input id="lpPass" type="password" placeholder="Account password" autocomplete="current-password" aria-label="Account password">
+            <button class="primary wide" id="signInBtn" data-act="sign-in">Unlock vault</button>
             <button class="link" id="usePinLink" data-act="use-pin" hidden>Use PIN instead</button>
+            <button class="link" id="forgotLink" data-act="forgot" hidden>Forgot your password?</button>
+            <button class="link" data-act="lock-restore">Restore from a backup</button>
+        </div>
+
+        <!-- Forgot the password: recovery key -->
+        <div id="panelRecover" hidden>
+            <h2>Recover your vault</h2>
+            <p class="sub">Enter the recovery key you saved when you set up PassKeeper, then choose a new password.</p>
+            <label for="rKey">Recovery key</label>
+            <input id="rKey" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" aria-label="Recovery key">
+            <label for="rPass">New account password</label>
+            <input id="rPass" type="password" placeholder="At least 10 characters" autocomplete="new-password">
+            <input id="rPass2" type="password" placeholder="Confirm new password" autocomplete="new-password" style="margin-top:10px" aria-label="Confirm new password">
+            <div class="row"><button class="ghost" data-act="recover-back">Back</button><button class="primary" id="recoverBtn" data-act="recover-go">Recover vault</button></div>
+        </div>
+
+        <!-- The vault file is not where it should be -->
+        <div id="panelMissing" hidden>
+            <h2>Your vault was not found</h2>
+            <p class="sub" id="missingText"></p>
+            <button class="primary wide" data-act="lock-use-file">Choose the vault file&hellip;</button>
+            <button class="ghost wide" data-act="lock-restore">Restore from a backup</button>
+            <button class="link" data-act="lock-default">Use the normal location (and start fresh)</button>
         </div>
 
         <p id="authMsg" class="msg" role="alert"></p>
@@ -77,6 +116,7 @@
             <button class="nav-item" data-act="nav" data-view="settings" data-ic="gear"><span>Settings</span></button>
         </nav>
         <div class="side-foot">
+            <button class="nav-item" data-act="help" data-ic="help"><span>Help &amp; shortcuts</span></button>
             <button class="nav-item" data-act="lock" data-ic="lock"><span>Lock vault</span></button>
             <div class="profile"><span class="av sm" id="sideAv"></span><div><b id="sideName"></b><small>Encrypted on this computer</small></div></div>
         </div>
@@ -105,17 +145,20 @@
     <main>
         <!-- Vault -->
         <section class="view" id="view-vault">
+            <div class="notice" id="secNotice" hidden></div>
             <div class="hero">
                 <div class="score" id="scoreBox">
                     <svg viewBox="0 0 120 120">
                         <circle class="track" cx="60" cy="60" r="52"/><circle class="arc" id="arc" cx="60" cy="60" r="52"/>
                     </svg>
-                    <div class="score-num"><b id="scoreNum">–</b><span>health</span></div>
+                    <div class="score-num"><b id="scoreNum">&ndash;</b><span>health</span></div>
                 </div>
                 <div class="hero-text"><h2 id="heroTitle"></h2><p id="heroSub"></p></div>
                 <div class="stats" id="stats"></div>
             </div>
+            <div id="onboard"></div>
             <div class="chips" id="chips"></div>
+            <div class="chips tag-chips" id="tagChips"></div>
             <div class="list" id="grid"></div>
         </section>
 
@@ -134,7 +177,7 @@
             <div class="panel health-head">
                 <div class="score big" id="hScoreBox">
                     <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" id="hArc" cx="60" cy="60" r="52"/></svg>
-                    <div class="score-num"><b id="hScoreNum">–</b><span>health</span></div>
+                    <div class="score-num"><b id="hScoreNum">&ndash;</b><span>health</span></div>
                 </div>
                 <div class="health-main">
                     <h2 id="hTitle"></h2>
@@ -158,8 +201,8 @@
                 <p class="sub">Made with your computer's secure random generator.</p>
                 <div class="gen-out">
                     <code id="gOut"></code>
-                    <button class="icon" data-act="gen-new" title="Generate another" data-ic="refresh"></button>
-                    <button class="icon gold" data-act="gen-copy" title="Copy" data-ic="copy"></button>
+                    <button class="icon" data-act="gen-new" title="Generate another" aria-label="Generate another" data-ic="refresh"></button>
+                    <button class="icon gold" data-act="gen-copy" title="Copy" aria-label="Copy" data-ic="copy"></button>
                 </div>
                 <div class="meter"><b id="gMeterBar"></b></div>
                 <small class="hint" id="gMeterLabel"></small>
@@ -182,6 +225,10 @@
                             <button data-act="set-theme" data-v="system">System</button>
                         </div>
                     </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Show site logos</b><span>Shows each website&rsquo;s logo next to its name. This asks a third party (DuckDuckGo) for each logo, so it reveals which sites you use. Off by default.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swIcons" role="switch" aria-checked="false" aria-label="Show site logos" data-act="toggle-bool" data-k="siteIcons"><i></i></button></div>
+                    </div>
                 </div>
 
                 <div class="panel">
@@ -195,10 +242,10 @@
                     </div>
                     <div class="setting" id="copyRow">
                         <div class="setting-text"><b>Copy my password when I open a site</b><span>So you can paste it straight into the site's login box. It is wiped from the clipboard after the time below.</span></div>
-                        <div class="setting-ctl"><button class="switch" id="swCopy" role="switch" aria-checked="true" aria-label="Copy my password when I open a site" data-act="toggle-copy"><i></i></button></div>
+                        <div class="setting-ctl"><button class="switch" id="swCopy" role="switch" aria-checked="true" aria-label="Copy my password when I open a site" data-act="toggle-bool" data-k="copyOnOpen" data-default="true"><i></i></button></div>
                     </div>
                     <div class="setting">
-                        <div class="setting-text"><b>Clear copied passwords</b><span>Wipes a password you copied from the clipboard after this long, if it is still there.</span></div>
+                        <div class="setting-text"><b>Clear copied passwords</b><span>Wipes a password you copied from the clipboard after this long, if it is still there. It is also wiped when the vault locks.</span></div>
                         <div class="setting-ctl">
                             <select id="sClip" aria-label="Clear copied passwords after">
                                 <option value="15">After 15 seconds</option><option value="30">After 30 seconds</option><option value="60">After 1 minute</option>
@@ -210,13 +257,13 @@
 
                 <div class="panel">
                     <h3>Auto-type</h3>
-                    <p class="sub">Type your login into <b>any</b> window: a browser, a game launcher like Ubisoft Connect, or another app. Click the login box, press the shortcut, choose the account and press Enter. PassKeeper has to be running (it can be minimised).</p>
+                    <p class="sub">Type your login into <b>any</b> window: a browser, a game launcher like Ubisoft Connect, or another app. Click the login box, press the shortcut, choose the account and press Enter. PassKeeper has to be running (it can sit in the tray).</p>
                     <div class="setting">
                         <div class="setting-text"><b>Turn on auto-type</b><span id="atStatus"></span></div>
-                        <div class="setting-ctl"><button class="switch" id="swAt" role="switch" aria-checked="true" aria-label="Turn on auto-type" data-act="toggle-at"><i></i></button></div>
+                        <div class="setting-ctl"><button class="switch" id="swAt" role="switch" aria-checked="true" aria-label="Turn on auto-type" data-act="toggle-bool" data-k="autotype" data-default="true"><i></i></button></div>
                     </div>
                     <div class="setting">
-                        <div class="setting-text"><b>Shortcut</b><span>Works in every program. Pick one that is free on your computer.</span></div>
+                        <div class="setting-text"><b>Shortcut</b><span>Works in every program. If another program already uses it, PassKeeper picks the next free one.</span></div>
                         <div class="setting-ctl">
                             <select id="sAtKey" aria-label="Auto-type shortcut">
                                 <option>Ctrl+Shift+Space</option><option>Ctrl+Alt+A</option><option>Ctrl+Shift+L</option><option>Ctrl+Alt+Space</option><option>Ctrl+Alt+Z</option>
@@ -225,11 +272,11 @@
                     </div>
                     <div class="setting">
                         <div class="setting-text"><b>Ask me before typing</b><span>Shows the account to be used first, so a web page can't trick PassKeeper into typing your password. Turn it off to type straight away when exactly one account matches the window.</span></div>
-                        <div class="setting-ctl"><button class="switch" id="swAtAsk" role="switch" aria-checked="true" aria-label="Ask me before typing" data-act="toggle-at-ask"><i></i></button></div>
+                        <div class="setting-ctl"><button class="switch" id="swAtAsk" role="switch" aria-checked="true" aria-label="Ask me before typing" data-act="toggle-bool" data-k="autotypeAsk" data-default="true"><i></i></button></div>
                     </div>
                     <div class="setting">
                         <div class="setting-text"><b>Press Enter after typing</b><span>Submits the login for you. Leave it off if you want to check the page first.</span></div>
-                        <div class="setting-ctl"><button class="switch" id="swAtEnter" role="switch" aria-checked="false" aria-label="Press Enter after typing" data-act="toggle-at-enter"><i></i></button></div>
+                        <div class="setting-ctl"><button class="switch" id="swAtEnter" role="switch" aria-checked="false" aria-label="Press Enter after typing" data-act="toggle-bool" data-k="autotypeEnter"><i></i></button></div>
                     </div>
                 </div>
 
@@ -245,8 +292,24 @@
                         </div>
                     </div>
                     <div class="setting">
+                        <div class="setting-text"><b>Ask for my password again for sensitive actions</b><span>Exporting your passwords, showing a 2-step setup key, moving the vault and making a recovery key all need your account password, even while PassKeeper is unlocked.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swReauth" role="switch" aria-checked="true" aria-label="Ask for my password again for sensitive actions" data-act="toggle-reauth"><i></i></button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Hide PassKeeper from screenshots and screen sharing</b><span>Blocks screen capture of PassKeeper&rsquo;s windows, so your passwords can&rsquo;t leak into a recording or a shared screen. The window looks blank in captures.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swBlock" role="switch" aria-checked="false" aria-label="Hide PassKeeper from screenshots" data-act="toggle-bool" data-k="blockScreenshots"><i></i></button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Lock when minimised</b><span>Locks the vault as soon as the window is minimised.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swMin" role="switch" aria-checked="false" aria-label="Lock when minimised" data-act="toggle-bool" data-k="lockOnMinimize"><i></i></button></div>
+                    </div>
+                    <div class="setting">
                         <div class="setting-text"><b>Pick up where I left off</b><span>After the vault locks and you unlock it again, you return to the same page and to any item you were editing, with your unsaved changes. This is kept only in memory, never saved to disk, and forgotten when you close PassKeeper.</span></div>
-                        <div class="setting-ctl"><button class="switch" id="swResume" role="switch" aria-checked="true" aria-label="Pick up where I left off" data-act="toggle-resume"><i></i></button></div>
+                        <div class="setting-ctl"><button class="switch" id="swResume" role="switch" aria-checked="true" aria-label="Pick up where I left off" data-act="toggle-bool" data-k="resumeAfterLock" data-default="true"><i></i></button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Recovery key</b><span id="recState"></span></div>
+                        <div class="setting-ctl"><button class="ghost" id="recBtn" data-act="make-recovery" data-ic="key">Create recovery key</button></div>
                     </div>
                     <div class="setting">
                         <div class="setting-text"><b>Quick-unlock PIN</b><span id="pinState"></span></div>
@@ -257,14 +320,69 @@
                         </div>
                     </div>
                     <div class="setting col">
-                        <div class="setting-text"><b>Account password</b><span>Changing it keeps all your items and your PIN.</span></div>
+                        <div class="setting-text"><b>Account password</b><span>Changing it keeps all your items, your PIN and your recovery key.</span></div>
                         <div class="pw-grid">
-                            <input id="sOld" type="password" placeholder="Current password" autocomplete="current-password">
-                            <input id="sNew" type="password" placeholder="New password (10+ characters)" autocomplete="new-password">
-                            <input id="sNew2" type="password" placeholder="Confirm new password" autocomplete="new-password">
+                            <input id="sOld" type="password" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
+                            <input id="sNew" type="password" placeholder="New password (10+ characters)" autocomplete="new-password" aria-label="New password">
+                            <input id="sNew2" type="password" placeholder="Confirm new password" autocomplete="new-password" aria-label="Confirm new password">
                             <div><button class="primary" data-act="change-pass">Change password</button></div>
                         </div>
                     </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Running in the background</h3>
+                    <div class="setting">
+                        <div class="setting-text"><b>Keep PassKeeper in the tray when I close the window</b><span>Closing the window locks the vault and keeps PassKeeper running quietly, so the auto-type shortcut keeps working. Quit from the tray icon.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swTray" role="switch" aria-checked="true" aria-label="Keep PassKeeper in the tray" data-act="toggle-bool" data-k="closeToTray" data-default="true"><i></i></button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Start PassKeeper when I sign in to Windows</b><span id="startupNote">Starts quietly in the tray, locked. Works in the installed app.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swStartup" role="switch" aria-checked="false" aria-label="Start with Windows" data-act="toggle-bool" data-k="openAtLogin"><i></i></button></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Your data</h3>
+                    <div class="setting">
+                        <div class="setting-text"><b>Import passwords</b><span>From Chrome, Edge, Google, Bitwarden, LastPass, 1Password, Dashlane or Samsung Pass.</span></div>
+                        <div class="setting-ctl"><button class="ghost" data-act="import" data-ic="download">Import</button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Export to a CSV file</b><span>For moving to another password manager. The file is NOT encrypted, so delete it when you are done.</span></div>
+                        <div class="setting-ctl"><button class="ghost" data-act="export-csv" data-ic="download">Export CSV</button></div>
+                    </div>
+                    <div class="setting">
+                        <div class="setting-text"><b>Automatic backups</b><span id="backupNote">Keeps a copy of your encrypted vault every day, so a damaged or deleted file can be restored.</span></div>
+                        <div class="setting-ctl"><button class="switch" id="swAutoBackup" role="switch" aria-checked="true" aria-label="Automatic backups" data-act="toggle-bool" data-k="autoBackup" data-default="true"><i></i></button></div>
+                    </div>
+                    <div class="setting col">
+                        <div class="setting-text"><b>Backups</b><span class="path" id="backupDir"></span></div>
+                        <div class="btn-row">
+                            <button class="ghost sm" data-act="backup-now" data-ic="download">Back up now</button>
+                            <button class="ghost sm" data-act="backup-vault" data-ic="download">Save a copy&hellip;</button>
+                            <button class="ghost sm" data-act="choose-backup-dir" data-ic="folder">Change folder&hellip;</button>
+                            <button class="ghost sm" data-act="reveal-backups" data-ic="folder">Show folder</button>
+                            <button class="ghost sm" data-act="restore-open">Restore a backup&hellip;</button>
+                        </div>
+                        <div id="backupList" class="backup-list"></div>
+                    </div>
+                    <div class="setting col">
+                        <div class="setting-text"><b>Where your vault is stored</b><span class="path" id="vaultPath">&ndash;</span>
+                            <span>Keep it in a folder that OneDrive, Google Drive or Dropbox syncs to use the same vault on another computer. Use it on one computer at a time.</span></div>
+                        <div class="btn-row">
+                            <button class="ghost sm" data-act="show-vault" data-ic="folder">Show in folder</button>
+                            <button class="ghost sm" data-act="move-vault" data-ic="folder">Move to another folder&hellip;</button>
+                            <button class="ghost sm" data-act="use-vault-file" data-ic="folder">Use a vault from another folder&hellip;</button>
+                            <button class="ghost sm" id="defaultVaultBtn" data-act="use-default-vault" hidden>Back to the normal location</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Security activity</h3>
+                    <p class="sub">A private record, kept inside your encrypted vault, of sign-ins, exports, backups and other sensitive actions. Failed password attempts are counted and shown after your next sign-in.</p>
+                    <div id="logList" class="log-list"></div>
                 </div>
 
                 <div class="panel">
@@ -276,23 +394,14 @@
                 </div>
 
                 <div class="panel">
-                    <h3>Your data</h3>
-                    <div class="setting">
-                        <div class="setting-text"><b>Import passwords</b><span>Bring in passwords from Chrome, Google Password Manager or Samsung Pass.</span></div>
-                        <div class="setting-ctl"><button class="ghost" data-act="import" data-ic="download">Import</button></div>
+                    <h3>About PassKeeper</h3>
+                    <div id="aboutInfo" class="about"></div>
+                    <div class="btn-row">
+                        <button class="ghost sm" data-act="check-updates" data-ic="refresh">Check for updates</button>
+                        <button class="ghost sm" data-act="help" data-ic="help">Help &amp; shortcuts</button>
+                        <button class="ghost sm" data-act="open-repo" data-ic="external">Project page</button>
                     </div>
-                    <div class="setting">
-                        <div class="setting-text"><b>Back up your vault</b><span>Saves a copy of your encrypted vault. It stays locked: it can only be opened with your account password.</span></div>
-                        <div class="setting-ctl"><button class="ghost" data-act="backup-vault" data-ic="download">Back up</button></div>
-                    </div>
-                    <div class="setting">
-                        <div class="setting-text"><b>Export to a CSV file</b><span>For moving to another password manager. The file is NOT encrypted, so delete it when you are done.</span></div>
-                        <div class="setting-ctl"><button class="ghost" data-act="export-csv" data-ic="download">Export CSV</button></div>
-                    </div>
-                    <div class="setting">
-                        <div class="setting-text"><b>Where your vault is stored</b><span class="path" id="vaultPath">&ndash;</span></div>
-                        <div class="setting-ctl"><button class="ghost" data-act="show-vault" data-ic="folder">Show in folder</button></div>
-                    </div>
+                    <p class="hint" id="updateMsg"></p>
                 </div>
 
                 <div class="panel danger-zone">
@@ -300,7 +409,7 @@
                     <div class="setting col">
                         <div class="setting-text"><b>Erase this vault</b><span>Permanently deletes every saved item and your profile from this computer. This cannot be undone. Back up first if you might need it.</span></div>
                         <div class="pw-grid">
-                            <input id="sErase" type="password" placeholder="Type your account password to confirm" autocomplete="current-password">
+                            <input id="sErase" type="password" placeholder="Type your account password to confirm" autocomplete="current-password" aria-label="Account password to confirm erase">
                             <div><button class="danger" data-act="erase-vault" data-ic="trash">Erase everything</button></div>
                         </div>
                     </div>
@@ -312,7 +421,7 @@
 
     <!-- Item drawer -->
     <div id="scrim" data-act="close-drawer" hidden></div>
-    <aside id="drawer" hidden aria-label="Item details">
+    <aside id="drawer" hidden aria-label="Item details" role="dialog" aria-modal="true">
         <div class="d-head">
             <div id="dAvatar"></div>
             <div><h2 id="dTitle">New item</h2><p class="sub" id="dSub"></p></div>
@@ -320,38 +429,74 @@
             <button class="icon" data-act="close-drawer" data-ic="x" title="Close" aria-label="Close"></button>
         </div>
         <div class="d-body">
+            <div class="seg type-seg" id="dType" role="group" aria-label="Item type">
+                <button data-act="d-type" data-v="login">Login</button>
+                <button data-act="d-type" data-v="note">Note</button>
+                <button data-act="d-type" data-v="card">Card</button>
+                <button data-act="d-type" data-v="identity">Identity</button>
+            </div>
             <div id="dLogin"></div>
             <div id="dIssue"></div>
-            <label for="dName">Service name</label>
+
+            <label for="dName">Name</label>
             <input id="dName" placeholder="e.g. GitHub" autocomplete="off">
-            <label for="dUrl">Website</label>
-            <div class="field"><input id="dUrl" placeholder="github.com" autocomplete="off"><button class="icon" data-act="open-site" title="Open this website to change your password" data-ic="globe"></button></div>
-            <label for="dUser">Username or email</label>
-            <div class="field"><input id="dUser" placeholder="you@example.com" autocomplete="off"><button class="icon" data-act="copy-d-user" title="Copy" data-ic="copy"></button></div>
-            <label for="dPass">Password</label>
-            <div class="field">
-                <input id="dPass" type="password" placeholder="Password" autocomplete="off">
-                <button class="icon" data-act="toggle-pass" title="Show / hide" data-ic="eye"></button>
-                <button class="icon" data-act="gen-drawer" title="Generate a strong password" data-ic="refresh"></button>
-                <button class="icon gold" data-act="copy-d-pass" title="Copy" data-ic="copy"></button>
+
+            <div class="f-login">
+                <label for="dUrl">Website</label>
+                <div class="field"><input id="dUrl" placeholder="github.com" autocomplete="off"><button class="icon" data-act="open-site" title="Open this website" aria-label="Open this website" data-ic="globe"></button></div>
+                <label for="dUser">Username or email</label>
+                <div class="field"><input id="dUser" placeholder="you@example.com" autocomplete="off"><button class="icon" data-act="copy-d-user" title="Copy" aria-label="Copy username" data-ic="copy"></button></div>
+                <label for="dPass">Password</label>
+                <div class="field">
+                    <input id="dPass" type="password" placeholder="Password" autocomplete="off">
+                    <button class="icon" data-act="toggle-pass" title="Show / hide" aria-label="Show or hide password" data-ic="eye"></button>
+                    <button class="icon" data-act="gen-drawer" title="Generate a strong password" aria-label="Generate a strong password" data-ic="refresh"></button>
+                    <button class="icon gold" data-act="copy-d-pass" title="Copy" aria-label="Copy password" data-ic="copy"></button>
+                </div>
+                <div class="meter"><b id="dMeterBar"></b></div>
+                <small class="hint" id="dMeterLabel"></small>
+                <div id="dTotp"></div>
+                <div class="two">
+                    <div><label for="dPhone">Phone</label><input id="dPhone" autocomplete="off"></div>
+                    <div><label for="dLoc">Location</label><input id="dLoc" autocomplete="off"></div>
+                </div>
+                <label for="dKeys">Recovery keys / backup codes</label>
+                <textarea id="dKeys" rows="3" placeholder="One code per line"></textarea>
+                <label for="dChange">Change-password link</label>
+                <input id="dChange" placeholder="Filled in automatically" autocomplete="off">
             </div>
-            <div class="meter"><b id="dMeterBar"></b></div>
-            <small class="hint" id="dMeterLabel"></small>
-            <label for="dCard">Card (number | expiry | CVV)</label>
-            <input id="dCard" placeholder="4111 1111 1111 1111 | 12/28 | 123" autocomplete="off">
-            <div class="credit" id="credit" data-act="toggle-card" hidden>
-                <div class="chip-ic"></div>
-                <div class="cc-num" id="ccNum"></div>
-                <div class="cc-row"><span id="ccName"></span><span id="ccExp"></span></div>
+
+            <div class="f-card" hidden>
+                <label for="dCardHolder">Name on card</label>
+                <input id="dCardHolder" autocomplete="off">
+                <label for="dCardNum">Card number</label>
+                <div class="field"><input id="dCardNum" inputmode="numeric" placeholder="4111 1111 1111 1111" autocomplete="off"><button class="icon gold" data-act="copy-card-num" title="Copy" aria-label="Copy card number" data-ic="copy"></button></div>
+                <div class="credit" id="credit" data-act="toggle-card" hidden>
+                    <div class="chip-ic"></div>
+                    <div class="cc-num" id="ccNum"></div>
+                    <div class="cc-row"><span id="ccName"></span><span id="ccExp"></span></div>
+                </div>
+                <div class="two">
+                    <div><label for="dCardExp">Expiry</label><input id="dCardExp" placeholder="MM/YY" autocomplete="off"></div>
+                    <div><label for="dCardCvv">Security code</label><div class="field"><input id="dCardCvv" type="password" inputmode="numeric" autocomplete="off"><button class="icon" data-act="copy-card-cvv" title="Copy" aria-label="Copy security code" data-ic="copy"></button></div></div>
+                </div>
             </div>
-            <div class="two">
-                <div><label for="dPhone">Phone</label><input id="dPhone" autocomplete="off"></div>
-                <div><label for="dLoc">Location</label><input id="dLoc" autocomplete="off"></div>
+
+            <div class="f-identity" hidden>
+                <label for="dIdName">Full name</label>
+                <input id="dIdName" autocomplete="off">
+                <div class="two">
+                    <div><label for="dIdEmail">Email</label><input id="dIdEmail" autocomplete="off"></div>
+                    <div><label for="dIdPhone">Phone</label><input id="dIdPhone" autocomplete="off"></div>
+                </div>
+                <label for="dIdAddress">Address</label>
+                <textarea id="dIdAddress" rows="3"></textarea>
             </div>
-            <label for="dKeys">Recovery keys / backup codes</label>
-            <textarea id="dKeys" rows="3" placeholder="One code per line"></textarea>
-            <label for="dChange">Change-password link</label>
-            <input id="dChange" placeholder="Filled in automatically" autocomplete="off">
+
+            <label for="dTags">Tags</label>
+            <input id="dTags" placeholder="Work, Family (separate with commas)" autocomplete="off">
+            <label for="dNotes" id="dNotesLabel">Notes</label>
+            <textarea id="dNotes" rows="3" placeholder="Anything else worth remembering"></textarea>
             <div id="dHistory"></div>
         </div>
         <div class="d-foot">
@@ -362,10 +507,23 @@
         </div>
     </aside>
 
+    <!-- Generic dialog (replaces the browser's confirm / alert / prompt boxes) -->
+    <div id="dlg" class="modal" hidden>
+        <div class="modal-scrim" data-act="dlg-cancel"></div>
+        <div class="modal-box dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgMsg">
+            <h2 id="dlgTitle"></h2>
+            <div id="dlgMsg" class="dlg-msg"></div>
+            <div id="dlgBody"></div>
+            <input id="dlgInput" hidden autocomplete="off" spellcheck="false">
+            <p id="dlgErr" class="msg err" role="alert"></p>
+            <div class="modal-foot"><button class="ghost" id="dlgCancel" data-act="dlg-cancel">Cancel</button><button class="primary" id="dlgOk" data-act="dlg-ok">OK</button></div>
+        </div>
+    </div>
+
     <!-- Authenticator: add an account -->
     <div id="authDlg" class="modal" hidden>
         <div class="modal-scrim" data-act="close-auth"></div>
-        <div class="modal-box" role="dialog" aria-label="Add an account">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Add an account">
             <h2>Add an account</h2>
             <p class="sub">Add the 2-step codes for a website or app. Where a site shows a QR code, scanning it is the easiest way.</p>
             <div class="import-opt col">
@@ -390,7 +548,7 @@
     <!-- Authenticator: edit or remove an account -->
     <div id="authEdit" class="modal" hidden>
         <div class="modal-scrim" data-act="close-auth-edit"></div>
-        <div class="modal-box" role="dialog" aria-label="Edit account">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Edit account">
             <h2>Edit account</h2>
             <label for="eIssuer">Service</label>
             <input id="eIssuer" autocomplete="off">
@@ -412,12 +570,12 @@
     <!-- Import chooser -->
     <div id="importDlg" class="modal" hidden>
         <div class="modal-scrim" data-act="close-import"></div>
-        <div class="modal-box" role="dialog" aria-label="Import passwords">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Import passwords">
             <h2>Import passwords</h2>
             <p class="sub">Choose where your passwords are coming from. Ones you already have are skipped.</p>
             <div class="import-opt">
-                <div class="import-text"><b>Chrome or Google Password Manager</b><span>A CSV file exported from Chrome's settings or passwords.google.com.</span></div>
-                <button class="ghost" data-act="import-csv" data-ic="download">Choose CSV file</button>
+                <div class="import-text"><b>A password export file</b><span>From Chrome, Edge, Google, Bitwarden, LastPass, 1Password, Dashlane or any CSV with name, website, username and password columns. PassKeeper works out the format by itself. 2-step keys in the file come across too.</span></div>
+                <button class="ghost" data-act="import-file" data-ic="download">Choose file</button>
             </div>
             <div class="import-opt col">
                 <div class="import-text"><b>Samsung Pass</b><span>The .spass file you exported from Samsung Pass, and the password you set when you exported it.</span></div>
@@ -426,6 +584,7 @@
                     <button class="ghost" data-act="import-spass" data-ic="download">Choose .spass file</button>
                 </div>
             </div>
+            <p class="hint">Export files hold your passwords in readable text. Delete them as soon as the import is done.</p>
             <div class="modal-foot"><button class="ghost" data-act="close-import">Close</button></div>
         </div>
     </div>
@@ -433,7 +592,7 @@
     <!-- Change a password: guided steps -->
     <div id="changeDlg" class="modal" hidden>
         <div class="modal-scrim" data-act="close-change"></div>
-        <div class="modal-box" role="dialog" aria-label="Change password">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Change password">
             <h2 id="cgTitle">Change password</h2>
             <p class="sub">PassKeeper can't change it on the website for you, but it makes it quick. Follow these steps.</p>
             <ol class="steps">
@@ -450,19 +609,83 @@
         </div>
     </div>
 
-    <!-- Quick launch (Ctrl+K) -->
-    <div id="palette" hidden>
-        <div class="pal-scrim" data-act="close-palette"></div>
-        <div class="pal-box" role="dialog" aria-label="Quick launch">
-            <div class="pal-search"><span data-ic="search"></span><input id="palInput" placeholder="Type a site name, then press Enter to sign in" autocomplete="off" aria-label="Search sites"><kbd>Esc</kbd></div>
-            <div class="pal-list" id="palList"></div>
-            <div class="pal-foot"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> choose</span><span><kbd>Enter</kbd> open &amp; sign in</span><span>&#9733; favorites come first</span></div>
+    <!-- Recovery key (shown from Settings) -->
+    <div id="keyDlg" class="modal" hidden>
+        <div class="modal-scrim"></div>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Your recovery key">
+            <h2>Your new recovery key</h2>
+            <p class="sub">This replaces any earlier recovery key. If you forget your password, this key is the <b>only</b> way back into your vault. Save it now: it is not stored anywhere readable and cannot be shown again.</p>
+            <div class="keybox" id="setKey" aria-label="Your recovery key"></div>
+            <div class="key-actions">
+                <button class="ghost sm" data-act="key-copy" data-ic="copy">Copy</button>
+                <button class="ghost sm" data-act="key-print" data-ic="download">Print</button>
+                <button class="ghost sm" data-act="key-save" data-ic="download">Save as file</button>
+            </div>
+            <label class="check"><input type="checkbox" id="setSaved"> I have saved my recovery key somewhere safe</label>
+            <div class="modal-foot"><button class="primary" id="setKeyDone" data-act="key-done" disabled>Done</button></div>
         </div>
     </div>
 
-    <div id="toast" data-act="toast-close"></div>
+    <!-- Restore a backup -->
+    <div id="restoreDlg" class="modal" hidden>
+        <div class="modal-scrim" data-act="close-restore"></div>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-label="Restore a backup">
+            <h2>Restore a backup</h2>
+            <p class="sub">Replaces your current vault with an earlier copy. Your current vault is kept next to it as <b>vault.enc.before-restore</b>, just in case. You will sign in with the password the backup had.</p>
+            <div id="restoreList" class="backup-list"></div>
+            <div class="modal-foot"><button class="ghost" data-act="restore-file">Choose another file&hellip;</button><button class="ghost" data-act="close-restore">Close</button></div>
+        </div>
+    </div>
+
+    <!-- Help -->
+    <div id="helpDlg" class="modal" hidden>
+        <div class="modal-scrim" data-act="close-help"></div>
+        <div class="modal-box wide-box" role="dialog" aria-modal="true" aria-label="Help and shortcuts">
+            <h2>Help &amp; shortcuts</h2>
+            <div class="help-grid">
+                <div>
+                    <h3>Keyboard shortcuts</h3>
+                    <dl class="keys">
+                        <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Quick launch: find a site and open its login</dd>
+                        <dt><kbd>/</kbd></dt><dd>Search your vault</dd>
+                        <dt><kbd>?</kbd></dt><dd>Open this help</dd>
+                        <dt><kbd>Esc</kbd></dt><dd>Close a dialog or the item panel</dd>
+                        <dt><kbd>Enter</kbd></dt><dd>Open the highlighted item</dd>
+                        <dt id="atKeyHelp"><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Space</kbd></dt><dd>Auto-type into any window (system-wide)</dd>
+                    </dl>
+                </div>
+                <div>
+                    <h3>Good to know</h3>
+                    <ul class="tips">
+                        <li><b>Forgot your password?</b> Use the recovery key you saved. Without it, nobody can open your vault, not even us.</li>
+                        <li><b>Deleted something?</b> It stays in the Trash for 30 days. Use the Undo button, or the Trash filter in your vault.</li>
+                        <li><b>Back up.</b> PassKeeper keeps a daily encrypted copy. Settings &rarr; Your data.</li>
+                        <li><b>Your data stays here.</b> Passwords are encrypted on this computer. Nothing is sent anywhere, except the optional breach check (only 5 characters of a hash) and optional site logos.</li>
+                        <li><b>2-step codes</b> live in the Authenticator tab. Add them by scanning a QR code on your screen.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-foot"><button class="primary" data-act="close-help">Close</button></div>
+        </div>
+    </div>
+
+    <!-- Quick launch (Ctrl+K) -->
+    <div id="palette" hidden>
+        <div class="pal-scrim" data-act="close-palette"></div>
+        <div class="pal-box" role="dialog" aria-modal="true" aria-label="Quick launch">
+            <div class="pal-search"><span data-ic="search"></span><input id="palInput" placeholder="Type a site name, then press Enter to open its login" autocomplete="off" aria-label="Search sites"><kbd>Esc</kbd></div>
+            <div class="pal-list" id="palList"></div>
+            <div class="pal-foot"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> choose</span><span><kbd>Enter</kbd> open login</span><span>&#9733; favorites come first</span></div>
+        </div>
+    </div>
+
+    <div id="toast" data-act="toast-close" role="status" aria-live="polite"></div>
 </div>
 
-<script src="renderer.js"></script>
+<!-- What gets printed for the recovery key (hidden on screen) -->
+<div id="printSheet" aria-hidden="true"></div>
+
+<script src="../shared/strength.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

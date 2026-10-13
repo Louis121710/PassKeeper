@@ -4,6 +4,9 @@
 const { spawn } = require('child_process');
 const path = require('path');
 
+// In the installed app the script sits outside the packed archive (a PowerShell script must be a real file on disk)
+const SCRIPT = path.join(__dirname, 'autotype.ps1').replace('app.asar', 'app.asar.unpacked');
+
 /* ---------------------------------------------------------------- the helper process */
 class Helper {
     constructor() { this.proc = null; this.nextId = 1; this.pending = new Map(); this.buf = ''; this.ready = null; }
@@ -13,7 +16,7 @@ class Helper {
         if (this.ready) return this.ready;
         this.ready = new Promise((resolve, reject) => {
             const timer = setTimeout(() => { reject(new Error('The auto-type helper did not start.')); this.stop(); }, 25000);
-            const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'autotype.ps1')],
+            const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT],
                 { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
             this.proc = ps;
             ps.stdout.setEncoding('utf8');
@@ -124,6 +127,7 @@ function accountFor(c, accounts) {
 // What the chooser window shows: names and usernames only, never passwords
 function chooserItems(creds, win, accounts) {
     return rank(creds, win)
+        .filter(({ c }) => !c.type || c.type === 'login') // notes, cards and identities have nothing to type into a login box
         .map(({ i, c, score }) => ({ i, name: displayNameOf(c), username: c.username || '', host: hostOfUrl(c.url), favorite: !!c.favorite, score, hasCode: !!accountFor(c, accounts) }))
         .sort((a, b) => b.score - a.score || Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name));
 }
