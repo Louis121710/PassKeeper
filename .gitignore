@@ -1,0 +1,27 @@
+# dependencies and build output
+node_modules/
+dist/
+out/
+coverage/
+
+# local tooling
+.venv/
+.claude/
+.vscode/
+.idea/
+
+# never commit secrets or user data
+*.enc
+*.spass
+.env
+.env.*
+vault*.json
+config.json
+security.json
+backups/
+
+# logs and OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
