@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" width="96" alt="PassKeeper logo">
+<img src="assets/icon.png" width="112" alt="PassKeeper logo: an angular shield with a keyhole">
 
 # PassKeeper
 
@@ -64,6 +64,13 @@ The design is documented in [docs/SECURITY-DESIGN.md](docs/SECURITY-DESIGN.md). 
 
 Not done, and said plainly: no independent audit, the installer is not code-signed, and the data key lives in process
 memory while the vault is unlocked (as with every desktop password manager). See [SECURITY.md](SECURITY.md) to report a problem.
+
+## Try it without any real data
+
+PassKeeper has a built-in **demo mode**: a throwaway profile full of invented accounts (weak, reused, old and breached passwords, notes, a card, 2-step codes, a trash and some security history), so every feature has something to show. It never touches a real vault and deletes itself when the window closes.
+
+- In the app: on the first-run screen choose **Try the demo with fake accounts**, or later **Settings, About, Try the demo**.
+- From a terminal: `npm run demo` (source) or `PassKeeper.exe --demo` (installed). The password is filled in for you.
 
 ## Install
 

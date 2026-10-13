@@ -56,6 +56,7 @@
             </div>
             <button class="link" data-act="lock-restore">Already have a backup? Restore it</button>
             <button class="link" data-act="lock-use-file">Use a vault from another folder</button>
+            <button class="link" data-act="open-demo">Just looking? Try the demo with fake accounts</button>
         </div>
 
         <!-- Sign in with PIN -->
@@ -123,6 +124,7 @@
     </aside>
 
     <div class="content">
+    <div id="demoStrip" class="demo-strip" role="status" hidden><b>Demo mode</b> Everything here is invented and is deleted when you close this window. Your real vault is not touched. Try anything: add, edit, delete, import, check vault health, use a 2-step code, press Ctrl+K.</div>
     <header class="top">
         <div class="greet">
             <h1 id="pageTitle"></h1>
@@ -399,6 +401,7 @@
                     <div class="btn-row">
                         <button class="ghost sm" data-act="check-updates" data-ic="refresh">Check for updates</button>
                         <button class="ghost sm" data-act="help" data-ic="help">Help &amp; shortcuts</button>
+                        <button class="ghost sm" id="demoBtn" data-act="open-demo" data-ic="grid">Try the demo</button>
                         <button class="ghost sm" data-act="open-repo" data-ic="external">Project page</button>
                     </div>
                     <p class="hint" id="updateMsg"></p>

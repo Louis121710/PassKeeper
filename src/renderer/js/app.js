@@ -240,6 +240,7 @@ const actions = {
     'use-default-vault': settings.useDefaultVault,
     'erase-vault': settings.eraseVault,
     'check-updates': settings.checkUpdates,
+    'open-demo': async () => { const r = await api.openDemo(); toast(r.ok === false ? r.error : 'Opening the demo in a new window. It uses invented accounts.'); },
     'open-repo': settings.openRepo
 };
 

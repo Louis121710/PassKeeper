@@ -6,8 +6,18 @@ const os = require('os');
 const { app, safeStorage, powerMonitor, clipboard, Notification } = require('electron');
 
 const IS_DEMO = process.argv.includes('--demo');
-// Demo mode uses a throwaway folder so a real vault is never touched
-if (IS_DEMO) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'passkeeper-demo-')));
+// Demo mode uses a throwaway folder so a real vault is never touched. It is removed again when the demo closes.
+const DEMO_DIR = IS_DEMO ? fs.mkdtempSync(path.join(os.tmpdir(), 'passkeeper-demo-')) : null;
+if (IS_DEMO) {
+    app.setPath('userData', DEMO_DIR);
+    // sweep demo folders left behind by an earlier crash or forced close
+    try {
+        for (const name of fs.readdirSync(os.tmpdir())) {
+            const p = path.join(os.tmpdir(), name);
+            if (name.startsWith('passkeeper-demo-') && p !== DEMO_DIR && Date.now() - fs.statSync(p).mtimeMs > 24 * 3600 * 1000) fs.rmSync(p, { recursive: true, force: true });
+        }
+    } catch (e) { /* best effort */ }
+}
 
 const Config = require('./config');
 const VaultStore = require('./vault-store');
@@ -20,6 +30,16 @@ if (!gotLock) {
     app.quit();
 } else {
     start();
+}
+
+// Chromium may still hold files open while quitting, so if the folder cannot be removed yet, a tiny detached helper retries after we exit
+function removeDemoFolder() {
+    try { fs.rmSync(DEMO_DIR, { recursive: true, force: true }); return; } catch (e) { /* still in use */ }
+    try {
+        // ping is only a portable "wait a few seconds"; the quotes keep a path with spaces in one piece
+        const cmd = `"ping -n 6 127.0.0.1 >nul & rmdir /s /q "${DEMO_DIR}""`;
+        require('child_process').spawn('cmd.exe', ['/d', '/s', '/c', cmd], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+    } catch (err) { /* the OS clears the temp folder eventually */ }
 }
 
 function start() {
@@ -107,5 +127,6 @@ function start() {
     });
     app.on('before-quit', () => { ctx.isQuitting = true; ctx.lockNow(false); });
     app.on('will-quit', () => ctx.autotype.stop());
+    if (IS_DEMO) app.on('quit', removeDemoFolder);
 
 }

@@ -3,6 +3,14 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- New angular logo: chamfered tile and a faceted, straight-edged shield (app icon, tray, installer and in-app mark).
+
+### Added
+- Demo mode is reachable from inside the app (first-run screen and Settings), shows a persistent demo banner, pre-fills the demo password, ships a richer set of invented accounts, and removes its throwaway profile when closed.
+
 ## [1.0.0]
 
 First complete release.

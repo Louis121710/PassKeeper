@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5b8dff"/>
-      <stop offset="1" stop-color="#2447b5"/>
-    </linearGradient>
-    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#dbe6ff"/>
+      <stop offset="0" stop-color="#3f6fff"/>
+      <stop offset="1" stop-color="#1b2f8a"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <path d="M256 84 L392 134 V250 C392 338 332 398 256 428 C180 398 120 338 120 250 V134 Z" fill="url(#shield)"/>
-  <circle cx="256" cy="238" r="34" fill="#2a54d0"/>
-  <path d="M256 258 V326" stroke="#2a54d0" stroke-width="26" stroke-linecap="round" fill="none"/>
+  <!-- chamfered tile: straight cuts instead of round corners -->
+  <polygon points="56,0 456,0 512,56 512,456 456,512 56,512 0,456 0,56" fill="url(#bg)"/>
+  <!-- faceted shield: every edge is straight -->
+  <polygon points="256,64 408,116 408,268 256,448" fill="#cfdcff"/>
+  <polygon points="256,64 104,116 104,268 256,448" fill="#ffffff"/>
+  <!-- angular keyhole -->
+  <polygon points="256,184 304,232 256,280 208,232" fill="#1f3fb0"/>
+  <polygon points="236,270 276,270 288,350 224,350" fill="#1f3fb0"/>
 </svg>

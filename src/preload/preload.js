@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld('api', {
     autotypeStatus: call('autotype-status'),
     appInfo: call('app-info'),
     checkUpdates: call('check-updates'),
+    openDemo: call('open-demo'),
 
     // events from the main process
     onNotice: (cb) => ipcRenderer.on('notice', (event, message) => cb(message)),

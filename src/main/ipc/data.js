@@ -200,6 +200,14 @@ module.exports = function registerDataIpc(ctx) {
         return { icon };
     });
 
+    // Starts a second copy of PassKeeper in demo mode: invented accounts in a throwaway profile, so people can try every feature
+    handle('open-demo', () => {
+        if (ctx.demo) throw new Error('This already is the demo.');
+        const args = app.isPackaged ? ['--demo'] : [app.getAppPath(), '--demo'];
+        require('child_process').spawn(process.execPath, args, { detached: true, stdio: 'ignore' }).unref();
+        return {};
+    });
+
     handle('app-info', () => {
         const pkg = require('../../../package.json');
         return {

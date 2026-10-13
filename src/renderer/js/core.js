@@ -44,7 +44,6 @@ const ICONS = {
     download: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
     refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
     backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/>',
-    logo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2"/><path d="M12 12v4"/>',
     alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
     repeat: '<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',
@@ -59,7 +58,8 @@ const ICONS = {
     id: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-2 2-3 3.5-3s2.9 1 3.5 3M15 9h4M15 13h4"/>',
     undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>'
 };
-export const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
+const LOGO = '<svg class="ic logo-mark" viewBox="0 0 512 512" aria-hidden="true"><polygon points="56,0 456,0 512,56 512,456 456,512 56,512 0,456 0,56" fill="var(--logo-bg, #2a54d0)"/><polygon points="256,64 408,116 408,268 256,448" fill="#cfdcff"/><polygon points="256,64 104,116 104,268 256,448" fill="#fff"/><polygon points="256,184 304,232 256,280 208,232" fill="var(--logo-bg, #2a54d0)"/><polygon points="236,270 276,270 288,350 224,350" fill="var(--logo-bg, #2a54d0)"/></svg>';
+export const icon = (n) => n === 'logo' ? LOGO : `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
 export const fillIcons = (root = document) => root.querySelectorAll('[data-ic]').forEach((el) => {
     if (!el.dataset.icDone) { el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)); el.dataset.icDone = '1'; }
 });

@@ -38,6 +38,7 @@ export function showPanel(name) {
     } else if (name === 'pass') {
         $('passTitle').textContent = `Welcome back, ${st.profileName}`;
         $('usePinLink').hidden = !st.pinEnabled;
+        if (S.demo || st.demo) $('lpPass').value = (S.demo || st.demo).password;   // the demo password is not a secret: fill it in
         setTimeout(() => $('lpPass').focus(), 50);
     } else if (name === 'recover') {
         setTimeout(() => $('rKey').focus(), 50);
@@ -50,6 +51,10 @@ export function route() {
     const st = S.status;
     const demo = S.demo || st.demo;
     $('demoBanner').hidden = !demo;
+    $('demoStrip').hidden = !demo;
+    $('demoBtn').hidden = !!demo;
+    document.querySelectorAll('[data-act="open-demo"]').forEach((b) => { b.hidden = !!demo; });
+    if (demo) document.title = 'PassKeeper (demo)';
     if (demo) $('demoBanner').innerHTML = `<b>Demo mode</b> with invented accounts. Sign in with the password <code>${esc(demo.password)}</code>.`;
     if (st.locationMissing) {
         $('missingText').textContent = `PassKeeper expected your vault at ${st.vaultPath}, but there is nothing there. The folder may be on a drive that is not connected, or the file was moved.`;
