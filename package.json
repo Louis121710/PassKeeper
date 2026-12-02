@@ -34,13 +34,17 @@
     "lint": "eslint .",
     "icons": "node scripts/make-icons.js",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win nsis portable"
+    "dist": "electron-builder --win nsis portable",
+    "test:e2e": "node scripts/e2e/smoke.js",
+    "screenshots": "node scripts/screenshots.js"
   },
   "build": {
     "appId": "com.passkeeper.app",
     "productName": "PassKeeper",
     "copyright": "Copyright (c) 2026 Louis",
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "files": [
       "src/**/*",
       "assets/icon.png",
@@ -50,10 +54,15 @@
       "LICENSE"
     ],
     "asar": true,
-    "asarUnpack": [ "src/main/autotype.ps1" ],
+    "asarUnpack": [
+      "src/main/autotype.ps1"
+    ],
     "afterPack": "scripts/after-pack.js",
     "win": {
-      "target": [ "nsis", "portable" ],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "assets/icon.ico",
       "artifactName": "PassKeeper-${version}-${arch}.${ext}"
     },

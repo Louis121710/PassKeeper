@@ -44,8 +44,13 @@ no server and no telemetry. The only network requests it can make are ones you s
 | ![Vault health](docs/screenshots/05-health.png) | ![Authenticator](docs/screenshots/04-authenticator.png) |
 | ![Item](docs/screenshots/03-item.png) | ![Settings](docs/screenshots/07-settings.png) |
 | ![Lock screen](docs/screenshots/01-lock.png) | ![Generator](docs/screenshots/06-generator.png) |
+| ![Dark theme](docs/screenshots/08-dark.png) | ![Quick launch](docs/screenshots/09-quick-launch.png) |
 
 </details>
+
+## Design
+
+The interface is built like an instrument, not a web form. Structure comes from hairlines and a dark ink sidebar instead of shadows and rounded cards. Shapes are square, and key surfaces carry one notched corner, the same cut as the logo. [Geist](https://vercel.com/font) Sans is used for reading and Geist Mono for anything that is data (hosts, counts, dates, codes), and the fonts ship inside the app, so nothing is fetched at runtime. There is one accent colour, and status is shown in text colour rather than coloured fills. The tokens and rules are written at the top of [src/renderer/style.css](src/renderer/style.css).
 
 ## Security
 
@@ -86,6 +91,8 @@ npm install
 npm start        # run the app
 npm run demo     # run with invented accounts in a throwaway profile (password: demo-password-1234)
 npm test         # unit tests
+npm run test:e2e # drives the real app in demo mode (opens a window for about a minute)
+npm run screenshots   # regenerates docs/screenshots from the demo vault
 npm run lint
 npm run dist     # build the installer into dist/
 ```
@@ -121,4 +128,4 @@ privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled Geist fonts are under the [SIL Open Font License](src/renderer/fonts/OFL-Geist.txt).

@@ -6,9 +6,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Changed
+- Interface redesign: a dark ink sidebar, hairline structure, square controls with notched corners, a faceted health gauge, status tags instead of pills, quiet row actions, and a split lock screen. Geist Sans and Geist Mono are bundled (SIL OFL). Icons were redrawn as angular glyphs at one stroke weight.
 - New angular logo: chamfered tile and a faceted, straight-edged shield (app icon, tray, installer and in-app mark).
 
 ### Added
+- `npm run test:e2e` (a smoke test that drives the real app) and `npm run screenshots`.
 - Demo mode is reachable from inside the app (first-run screen and Settings), shows a persistent demo banner, pre-fills the demo password, ships a richer set of invented accounts, and removes its throwaway profile when closed.
 
 ## [1.0.0]
