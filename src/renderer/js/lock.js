@@ -102,6 +102,8 @@ export function wizGo(n) {
     S.wizard = n;
     [1, 2, 3, 4].forEach((i) => { $('wz' + i).hidden = i !== n; });
     document.querySelectorAll('#wzDots i').forEach((d, i) => d.classList.toggle('on', i < n));
+    // restore / use-a-file / demo only make sense before a profile exists, not in the middle of creating one
+    document.querySelectorAll('#panelCreate > .link').forEach((l) => { l.hidden = n !== 1; });
     showMsg('');
     setTimeout(() => { const f = $(['', 'cpName', 'cpPass', 'cpPin'][n]); if (f) f.focus(); }, 50);
 }

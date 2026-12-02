@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>PassKeeper auto-type</title>
 <link rel="stylesheet" href="style.css">
 <script src="theme.js"></script>
 <style>
 html,body{height:100%;overflow:hidden;background:var(--panel)}
-.ch{height:100%;display:flex;flex-direction:column;border:1px solid var(--line2)}
+.ch{height:100%;display:flex;flex-direction:column;border:1px solid var(--line3);border-top:2px solid var(--accent)}
 .ch-head{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
 .ch-head b{display:block;font-weight:600}
 .ch-head small{display:block;color:var(--muted);font-size:12.5px;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -16,10 +16,10 @@ html,body{height:100%;overflow:hidden;background:var(--panel)}
 .ch .pal-list{flex:1;min-height:0}
 .ch .pal-item{cursor:pointer}
 .best{font-size:11.5px;font-weight:600;color:var(--ok);margin-left:6px}
-.tag{font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)}
-.acts{display:none;gap:6px;margin-top:6px}
+.tag{font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:2px;border:1px solid var(--line2);color:var(--muted)}
+.acts{display:none;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pal-item.sel .acts{display:flex}
-.acts button{padding:4px 10px;border-radius:7px;border:1px solid var(--line2);background:var(--panel);font-size:12.5px;font-weight:500}
+.acts button{white-space:nowrap;padding:4px 10px;border-radius:2px;border:1px solid var(--line2);background:var(--panel);font-size:12.5px;font-weight:500}
 .acts button:hover{background:var(--panel2)}
 .acts button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pal-foot{flex-wrap:wrap;gap:6px 16px}
@@ -28,11 +28,11 @@ html,body{height:100%;overflow:hidden;background:var(--panel)}
 <body>
 <div class="ch">
     <div class="ch-head">
-        <span class="brand-mark"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2"/><path d="M12 12v4"/></svg></span>
+        <span class="brand-mark"><svg class="ic" viewBox="0 0 512 512" aria-hidden="true"><polygon points="56,0 456,0 512,56 512,456 456,512 56,512 0,456 0,56" fill="var(--accent)"/><polygon points="256,64 408,116 408,268 256,448" fill="#cfdcff"/><polygon points="256,64 104,116 104,268 256,448" fill="#fff"/><polygon points="256,184 304,232 256,280 208,232" fill="var(--accent)"/><polygon points="236,270 276,270 288,350 224,350" fill="var(--accent)"/></svg></span>
         <div><b>Type a login</b><small id="target">&nbsp;</small></div>
     </div>
     <div class="pal-search">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 4h6l4 4v6l-4 4H8l-4-4V8z"/><path d="M21 21l-4-4"/></svg>
         <input id="q" placeholder="Search your accounts" autocomplete="off" aria-label="Search your accounts">
         <kbd>Esc</kbd>
     </div>

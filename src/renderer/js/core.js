@@ -25,41 +25,41 @@ export const hooks = {};
 
 /* ---------- icons ---------- */
 const ICONS = {
-    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-    key: '<path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
-    eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
-    eyeoff: '<path d="M17.9 17.9A10.9 10.9 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M1 1l22 22"/>',
-    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    user: '<path d="M12 3l4 4-4 4-4-4z"/><path d="M4 21v-3l4-4h8l4 4v3"/>',
+    key: '<path d="M16 3l5 5-5 5-5-5z"/><path d="M12.5 11.5L3 21M6 18l3 3M9 15l2.5 2.5"/>',
+    eye: '<path d="M2 12l5-6h10l5 6-5 6H7z"/><path d="M12 9.5l2.5 2.5-2.5 2.5L9.5 12z"/>',
+    eyeoff: '<path d="M2 12l5-6h10l5 6-5 6H7z"/><path d="M3 3l18 18"/>',
+    copy: '<path d="M9 9h12v12H9z"/><path d="M5 15H3V3h12v2"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    shield: '<path d="M12 2l8 3v7l-8 10-8-10V5z"/>',
+    grid: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
     sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
-    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
-    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
-    trash: '<path d="M3 6h18M8 6V4h8v2m-9 0l1 14h8l1-14"/>',
+    gear: '<path d="M12 9l3 3-3 3-3-3z"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    lock: '<path d="M4 11h16v11H4z"/><path d="M8 11V6l2-3h4l2 3v5"/>',
+    unlock: '<path d="M4 11h16v11H4z"/><path d="M8 11V6l2-3h4l2 3"/>',
+    globe: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M2 12h20M12 2v20"/>',
+    trash: '<path d="M3 6h18M8 6V3h8v3m-9 0l1 15h8l1-15"/>',
     x: '<path d="M18 6L6 18M6 6l12 12"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    search: '<path d="M8 4h6l4 4v6l-4 4H8l-4-4V8z"/><path d="M21 21l-4-4"/>',
     download: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/>',
-    refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
-    backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/>',
-    alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+    refresh: '<path d="M20 4v6h-6M4 20v-6h6"/><path d="M20 10L16 6H8l-4 4M4 14l4 4h8l4-4"/>',
+    backspace: '<path d="M21 4H8l-7 8 7 8h13z"/><path d="M17 9l-6 6M11 9l6 6"/>',
+    alert: '<path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18v.01"/>',
     check: '<path d="M20 6L9 17l-5-5"/>',
-    repeat: '<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    repeat: '<path d="M17 1l4 4-4 4M3 11V9l2-2h16M7 23l-4-4 4-4M21 13v2l-2 2H3"/>',
+    clock: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 7v5l3 2"/>',
     star: '<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
     external: '<path d="M7 17L17 7M8 7h9v9"/>',
-    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    folder: '<path d="M3 5h6l2 2h10v13H3z"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/>',
-    note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
-    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
-    id: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-2 2-3 3.5-3s2.9 1 3.5 3M15 9h4M15 13h4"/>',
-    undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>'
+    help: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M9.5 9.5L11 8h2l1.5 1.5v2L12 13.5V15M12 17.5v.01"/>',
+    note: '<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
+    card: '<path d="M2 5h20v14H2z"/><path d="M2 10h20M6 15h4"/>',
+    id: '<path d="M3 4h18v16H3z"/><path d="M9 8l2.5 2.5L9 13l-2.5-2.5z"/><path d="M5.5 18l2-3h3l2 3M15 9h4M15 13h4"/>',
+    undo: '<path d="M3 7v6h6"/><path d="M3 13l4-5h8l5 5v4"/>'
 };
 const LOGO = '<svg class="ic logo-mark" viewBox="0 0 512 512" aria-hidden="true"><polygon points="56,0 456,0 512,56 512,456 456,512 56,512 0,456 0,56" fill="var(--logo-bg, #2a54d0)"/><polygon points="256,64 408,116 408,268 256,448" fill="#cfdcff"/><polygon points="256,64 104,116 104,268 256,448" fill="#fff"/><polygon points="256,184 304,232 256,280 208,232" fill="var(--logo-bg, #2a54d0)"/><polygon points="236,270 276,270 288,350 224,350" fill="var(--logo-bg, #2a54d0)"/></svg>';
-export const icon = (n) => n === 'logo' ? LOGO : `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
+export const icon = (n) => n === 'logo' ? LOGO : `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter">${ICONS[n] || ''}</svg>`;
 export const fillIcons = (root = document) => root.querySelectorAll('[data-ic]').forEach((el) => {
     if (!el.dataset.icDone) { el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)); el.dataset.icDone = '1'; }
 });

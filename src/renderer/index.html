@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PassKeeper</title>
 <link rel="stylesheet" href="style.css">
@@ -119,12 +119,12 @@
         <div class="side-foot">
             <button class="nav-item" data-act="help" data-ic="help"><span>Help &amp; shortcuts</span></button>
             <button class="nav-item" data-act="lock" data-ic="lock"><span>Lock vault</span></button>
-            <div class="profile"><span class="av sm" id="sideAv"></span><div><b id="sideName"></b><small>Encrypted on this computer</small></div></div>
+            <div class="profile"><span class="av sm" id="sideAv"></span><div><b id="sideName"></b><small>Encrypted locally</small></div></div>
         </div>
     </aside>
 
     <div class="content">
-    <div id="demoStrip" class="demo-strip" role="status" hidden><b>Demo mode</b> Everything here is invented and is deleted when you close this window. Your real vault is not touched. Try anything: add, edit, delete, import, check vault health, use a 2-step code, press Ctrl+K.</div>
+    <div id="demoStrip" class="demo-strip" role="status" hidden><b>Demo mode</b> Everything here is invented and deleted when you close this window. Your real vault is not touched.</div>
     <header class="top">
         <div class="greet">
             <h1 id="pageTitle"></h1>
