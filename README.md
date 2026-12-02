@@ -22,6 +22,7 @@
 [Tech stack](#tech-stack) ·
 [How it works](#how-it-works) ·
 [Security](#security) ·
+[Testing](#testing) ·
 [Development](#development) ·
 [FAQ](#faq)
 
@@ -50,6 +51,7 @@ written to be read: the code is small and framework-free, and the design decisio
 - [How it works](#how-it-works)
 - [Project structure](#project-structure)
 - [Security](#security)
+- [Testing](#testing) (test report)
 - [Development](#development) (scripts, tests, building, CI, releasing)
 - [Roadmap](#roadmap) · [FAQ](#faq) · [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing) · [License and credits](#license-and-credits)
@@ -478,6 +480,42 @@ To report a vulnerability, use GitHub's private reporting as described in [SECUR
 
 ---
 
+## Testing
+
+PassKeeper was tested the way a QA engineer would approach it: a plan, several levels of testing, a defect log and an honest list of
+gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is the short version.
+
+| Level | What | Result |
+|---|---|---|
+| **Static analysis** | ESLint; `npm audit` | 0 lint problems · 0 production-dependency vulnerabilities |
+| **Unit tests** | 66 tests, real encrypted files, no mocked crypto | **66 / 66 pass** · 95.9% line and 85.5% branch coverage of the modules they load |
+| **End-to-end** | 35 checks driving the real app over DevTools | **35 / 35 pass** on the source, unpacked and portable builds, with **zero** console errors under the strict CSP |
+| **Live auto-type** | 11 scenarios typing real keystrokes into a stand-in login window | 10 / 11 pass; the one failure was another program's window stealing focus |
+| **Exploratory and visual** | First run, every screen in light and dark, packaged-app checks | Complete |
+| **Owner acceptance** | Used with real accounts by the author | 2 defects reported, both addressed |
+| **Performance** | A 5,000-item vault | Unlock about 0.5 s (scrypt, on purpose) · save 15 ms · health analysis 0.4 s |
+| **Security** | Tamper detection, throttling that survives restarts, stale-file guard, Electron fuses, the demo code's isolation | Pass; no penetration test or external audit |
+
+**What the testing found.** 18 defects were logged, 15 fixed, 1 mitigated and 2 open. Some of the more instructive ones:
+
+- A vault moved to another folder could not be moved *back* (the "normal location" button never copied it home).
+- The release build would have shipped only one file: the portable build **overwrote the installer** because both had the same name.
+- The default auto-type shortcut was already taken by another program, so the default changed and a fallback list was added.
+- Logins saved from a phone app had no usable website link.
+- A full `npm audit` flagged **Electron itself**, and the CI audit step would never have caught it because it skipped dev dependencies.
+
+**What was not tested**, stated plainly: only Windows 11 on one machine; the installer was built but not installed on a clean machine;
+the Samsung Pass importer was never run against a real export; accessibility was reviewed but not measured; and a larger scripted
+UI suite that passed before the redesign was lost and not yet rebuilt. Details and the exit criteria are in the
+[test report](docs/TEST-REPORT.md).
+
+```bash
+npm run lint && npm test            # static analysis and the 66 unit tests
+npm run test:e2e                    # the 35 end-to-end checks (opens windows)
+```
+
+---
+
 ## Development
 
 ### Scripts
@@ -486,7 +524,7 @@ To report a vulnerability, use GitHub's private reporting as described in [SECUR
 |---|---|
 | `npm start` | Run the app |
 | `npm run demo` | Run with invented data in a throwaway profile |
-| `npm test` | Run the 66 unit tests (`node --test`) |
+| `npm test` | Run the 66 unit tests (`node --test`); add `-- --experimental-test-coverage` for coverage |
 | `npm run test:e2e` | Drive the real app and check 35 things; opens windows for a few minutes (Windows) |
 | `npm run lint` | ESLint |
 | `npm run screenshots` | Regenerate `docs/screenshots` from the demo vault |
@@ -496,14 +534,7 @@ To report a vulnerability, use GitHub's private reporting as described in [SECUR
 
 ### Testing
 
-- **Unit tests (`npm test`)** cover key wrapping and recovery, tamper detection, the sign-in throttle, backups and restore, TOTP,
-  every importer, password strength, auto-type matching, the interface's pure logic (loaded straight from the browser modules),
-  and the demo vault. They use real files in temporary folders, not mocks of the crypto.
-- **End-to-end smoke test (`npm run test:e2e`)** launches the real app in demo mode and uses it like a person would: boot under the
-  strict CSP, fonts, every page, the drawer, quick launch, dialogs, both themes at a narrow width, locking, the `1111` demo code
-  (password field and PIN keypad), the sample import, and "no errors in the console". Run it against a packaged build with
-  `PK_EXE=dist/win-unpacked/PassKeeper.exe npm run test:e2e`.
-- Auto-type and the tray depend on a machine's windows and focus, so they were verified by hand and are not in the automated suite.
+See [Testing](#testing) above and the full [test report](docs/TEST-REPORT.md). To run everything yourself: `npm run lint`, `npm test`, `npm run test:e2e`, and `PK_EXE=dist/win-unpacked/PassKeeper.exe npm run test:e2e` against a packaged build.
 
 ### Building the installer
 

@@ -1,0 +1,276 @@
+# Test report: PassKeeper 1.0.0
+
+| | |
+|---|---|
+| **Product** | PassKeeper 1.0.0, a local-first password manager for Windows (Electron) |
+| **Build under test** | Source at commit `e3de5b6`; also the unpacked, portable and installer builds produced from it |
+| **Report date** | 2 December 2026 |
+| **Tested by** | The project author (developer testing). There was **no independent QA team and no external security audit**; this report says what was and was not covered so you can judge it for yourself. |
+| **Result** | **Pass for a personal / portfolio release**, with the open items and gaps listed in [section 11](#11-known-gaps-and-what-was-not-tested). Not a substitute for an independent security review. |
+
+---
+
+## 1. Summary
+
+| Level | What | Result |
+|---|---|---|
+| Static analysis | ESLint (flat config), `npm audit` | **0 lint problems.** 0 production-dependency vulnerabilities; findings in build tooling and in Electron itself are listed in [defects D-17 and D-18](#8-defects-found-and-what-happened-to-them) |
+| Unit tests | 66 tests in 10 files (`node --test`) | **66 / 66 passed.** 95.9% line, 85.5% branch coverage of the modules they load |
+| Automated end-to-end | 35 checks driving the real app | **35 / 35 passed** on the source build, the unpacked build and the portable build |
+| Scripted live tests | Auto-type into a stand-in login window (11 scenarios) | **10 / 11 passed** in the last run; the one failure was caused by another program's window being in front, not by the product |
+| Exploratory / manual | First run, every screen in light and dark, dialogs, packaged-app checks | Completed; 6 low-severity and cosmetic defects found and fixed |
+| Owner acceptance | The owner used it with their own accounts and reported problems | 2 defects reported and addressed (D-01, D-02) |
+| Performance | Unlock, save, health analysis, import, TOTP on a 5,000-item vault | All well inside targets ([section 9](#9-performance)) |
+| Defects | 18 logged | 15 fixed, 1 mitigated and not reproduced, 2 open (D-17, D-18) |
+
+---
+
+## 2. Scope
+
+**In scope:** vault encryption, key wrapping and file format; unlock by password, PIN and recovery key; sign-in throttling; items (logins, notes, cards, identities), tags, trash; search; vault health (weak, reused, old, breached); the authenticator (TOTP, QR and setup-key import, Google Authenticator export); auto-type; quick launch; importers and CSV export; backups, restore and moving the vault; settings; the lock screen, tray and themes; demo mode and the demo code; packaging (unpacked, portable, installer).
+
+**Out of scope / not available:** a server (there is none), a browser extension and a phone app (not built), code signing, and any independent penetration test.
+
+## 3. Test environment
+
+| | |
+|---|---|
+| Operating system | Windows 11 Pro 10.0.26300 (one machine) |
+| Runtime | Node.js 22.21.0; Electron 44.5.1 (see D-17) |
+| Builds tested | Source (`npm start`/`npm run demo`), unpacked (`electron-builder --dir`), portable exe. The installer was **built** but **not install-tested**. |
+| Display | 1280×800 (default), 1000×700 (narrow), light and dark themes |
+| Network | Online, for the breach check and logo requests |
+| Test data | **Synthetic only.** Automated tests create throwaway vaults in temporary folders. Demo mode uses invented accounts. No real credential is used by any test. |
+
+## 4. Approach
+
+Most checks sit at the bottom of the pyramid, where they are fast and exact, with a thin layer of end-to-end and exploratory testing on top for what unit tests cannot see (layout, real windows, the packaged app).
+
+```
+        owner acceptance, exploratory, visual review
+      ───────────────────────────────────────────────
+         end-to-end: the real app, over DevTools (35)
+      ───────────────────────────────────────────────────
+         unit tests with real files and real crypto (66)
+      ───────────────────────────────────────────────────────
+         static analysis: lint, dependency audit
+```
+
+- **No mocking of the cryptography.** The vault tests create real encrypted files in temporary folders and attack them (tamper, wrong key, stale file).
+- **The end-to-end harness drives the real app** over the Chrome DevTools Protocol, against a throwaway demo profile. It records console errors, so a CSP violation or an uncaught exception fails the run.
+- **Defects found by one level were turned into a test at a lower level where possible** (for example D-01 became a unit test).
+
+## 5. Static analysis
+
+| Check | Command | Result |
+|---|---|---|
+| Lint | `npx eslint . --max-warnings 0` | 0 errors, 0 warnings across `src`, `test` and `scripts` |
+| Production dependency audit | `npm audit --omit=dev` | 0 vulnerabilities (the single runtime dependency is jsQR) |
+| Full dependency audit | `npm audit` | 11 findings, all in dev dependencies, **including Electron itself**. See D-17 and D-18. |
+| CodeQL | `.github/workflows/codeql.yml` | Configured; **not run yet** because the repository has not been pushed |
+
+## 6. Unit tests (66)
+
+Run with `npm test`. Each test is named for the behaviour it protects.
+
+| File | Tests | What it verifies |
+|---|---:|---|
+| `vault-store.test.js` | 14 | Create, lock and unlock with the right password only; **nothing readable is ever written to disk**; a **tampered vault is detected**; short passwords and a second profile are refused; changing the password keeps data and kills the old password; PIN unlock counts failures and switches itself off after 5; recovery key unlocks and can set a new password, and a new key invalidates the old one; settings are schema-validated and unknown keys ignored; trash keeps recent items and drops those older than 30 days; the security log is newest-first and capped; **refuses to overwrite a vault changed elsewhere**; erase needs the password |
+| `importers.test.js` | 9 | Chrome/Google, Bitwarden (CSV and JSON, with 2-step keys, folders, favourites), LastPass (secure notes), 1Password and Dashlane formats; an encrypted Bitwarden export explains what to do; a bad 2-step key is reported without stopping the import; non-exports are refused helpfully; empty rows skipped |
+| `autotype.test.js` | 8 | Window matching by program name, by title and by web address; phone-app logins match by site name; a generic word like "Login" never matches by accident; notes and cards are never offered; favourites first on a tie; what gets typed for each mode |
+| `totp.test.js` | 7 | **RFC 6238 test vectors for SHA-1, SHA-256 and SHA-512**; zero-padding and period boundaries; Base32 round trips; `otpauth://` parsing; typed key clean-up; friendly errors; Google Authenticator export (protobuf) and skipping counter-based accounts |
+| `renderer-logic.test.js` | 6 | The interface's pure logic, loaded straight from the browser modules: login URL resolution (odd, phone-app and missing addresses), display names, linking a login to its 2-step account, security-page lookup, weak/reused/old/breached analysis, password age |
+| `shared.test.js` | 6 | CSV quoting, commas, newlines, byte-order mark and an exact export/import round trip; Samsung Pass parsing and clear errors for a wrong password; the generator honours length and sets, and never repeats |
+| `security-state.test.js` | 5 | The first 4 wrong passwords cost nothing, then the waits grow; **a restart does not reset the wait**; a correct password clears it and reports the failed tries once; the file holds counters only; a damaged file never locks anyone out |
+| `backup.test.js` | 4 | At most one backup a day; only the newest are kept; a backup is byte-for-byte the encrypted vault and restores to a working vault; non-vault files are refused |
+| `strength.test.js` | 4 | Common passwords are weak even with "improvements"; patterns, repeats and short passwords are weak with a reason; long random passwords and passphrases are strong; scores and labels |
+| `demo.test.js` | 3 | The demo vault opens with the published password and covers every feature; the sample exports import cleanly; **`1111` can never be set as a real PIN** |
+| **Total** | **66** | **66 passed, 0 failed, 0 skipped** |
+
+### Coverage
+
+Measured with `node --test --experimental-test-coverage`. This covers the 13 modules the unit tests load (the crypto, throttle, backups, importers, TOTP, strength, matching and interface logic). The Electron-bound files (windows, IPC handlers, preload, most of the renderer) are not loaded by unit tests and are covered by the end-to-end level instead.
+
+| Module | Lines | Branches |
+|---|---:|---:|
+| `backup.js` | 100% | 89.7% |
+| `demo.js` | 100% | 100% |
+| `csv.js`, `generator.js`, `importers.js`, `spass.js` | 100% | 70.9–87.5% |
+| `totp.js` | 99.2% | 85.9% |
+| `sites.js` | 98.2% | 80.6% |
+| `analysis.js` | 95.2% | 89.4% |
+| `security-state.js` | 93.4% | 90.9% |
+| `vault-store.js` | 93.4% | 82.8% |
+| `strength.js` | 92.5% | 91.6% |
+| `autotype.js` | 69.1% | 84.9% (the uncovered part is the PowerShell process wrapper, exercised by the live tests) |
+| **All of the above** | **95.9%** | **85.5%** |
+
+## 7. End-to-end and live testing
+
+### 7.1 Automated end-to-end smoke test (35 checks)
+
+Run with `npm run test:e2e`. It launches the real app and uses it as a person would. Results: **35 / 35 on the source build, the unpacked build and the portable build.**
+
+| Area | Checks |
+|---|---|
+| Boot | The interface script loads under the strict CSP · the bundled fonts load · the lock screen shows the demo banner and a pre-filled password |
+| Navigation | Signing in opens the app · the vault lists the demo items · Authenticator, Vault health, Generator, Settings and Vault pages all open with the right title · the Authenticator shows 6-digit codes |
+| Interaction | Clicking an item opens the drawer · Esc closes it · Ctrl+K opens quick launch · "New item" opens an empty drawer · Help opens in an in-app dialog |
+| Layout | No horizontal scrolling at 1000px wide, in light and in dark |
+| Locking | Locking returns to the sign-in screen |
+| Demo code, password field | A real vault shows the normal lock screen · a wrong password is still just a wrong password · typing `1111` starts a **separate** demo process · the real window steps aside · the real vault stays locked and the field is cleared · `1111` does not count as a wrong password · closing the demo brings the real (still locked) window back |
+| Demo code, PIN keypad | A profile with a PIN shows the keypad · pressing 1 1 1 1 opens the demo too · the real vault stays locked |
+| Showcase demo | A demo opened by the code signs itself in · the import dialog offers sample files · importing the sample Bitwarden file works and adds 2-step accounts · the imported items appear in the vault |
+| Console | **No error was logged to the console** in any run, so no CSP violation and no uncaught exception |
+
+### 7.2 Live auto-type tests (scripted, real keystrokes)
+
+Auto-type presses real keys into other programs, so it was tested against a stand-in login window with a username box and a password box, using the real global shortcut and the real chooser.
+
+| # | Scenario | Last result |
+|---|---|---|
+| 1 | Username, Tab, password, with every awkward character (`$ é ! { } + ^ % ~ # " '`, spaces) typed exactly | **Fail (environment):** an unrelated program's window had focus, so the picker targeted it. See incident I-02. Passed on the previous run. |
+| 1b | The matching account is listed first | Same cause as #1 |
+| 2 | Password only | Pass |
+| 3 | Username only | Pass |
+| 4 | 2-step code typed, matching an independent calculation | Pass |
+| 5 | Presses Enter after typing when that setting is on | Pass |
+| 6 | Types immediately when "ask first" is off and one account clearly matches | Pass |
+| 7 | No match: the picker shows, nothing is marked as a match, Esc types nothing | Pass |
+| 8 | Clicking away cancels the picker | Pass |
+| 9 | Ignored while PassKeeper itself is in front | Pass |
+| 10 | Vault locked: PassKeeper comes forward asking to unlock, nothing typed | Pass |
+
+> These scripts depend on a machine's windows and focus and **are not part of the repository**. They were last run before the visual redesign. Auto-type's logic was not changed by the redesign, but the chooser's markup was restyled; that was checked visually and by a unit-tested matching suite, not by a live run.
+
+### 7.3 Exploratory and visual review
+
+- **First-run walk-through** through all four wizard steps (name, password, PIN, recovery key) to an empty vault with the getting-started checklist.
+- **Every screen in light and dark:** lock, vault list, item drawer, authenticator and "Move my accounts", vault health, generator, settings, import dialog, help, quick launch, toast, trash, empty states and the auto-type chooser. Review found the low-severity and cosmetic defects D-10, D-11 and D-13 to D-16.
+- **Packaged-app checks** (below).
+
+### 7.4 Packaged-app checks
+
+| Check | Method | Result |
+|---|---|---|
+| The packaged app boots under the strict CSP | Launch the unpacked exe, read `window.__pkBooted` | Pass |
+| The bundled fonts load from inside the app archive | `document.fonts.check` in the packaged build | Pass |
+| Electron fuse: run-as-node is off | Start the exe with `ELECTRON_RUN_AS_NODE=1 … -e "console.log(…)"` | The app opened normally instead of running the script: **pass** |
+| Electron fuse: the Node inspector is off | Try to reach port 9229 | Closed: **pass** |
+| The helper script is unpacked from the archive | List `resources/app.asar.unpacked` | `autotype.ps1` present: **pass** |
+| "Try the demo" works from the packaged build | Click it in the unpacked packaged app | A separate demo instance starts: **pass** |
+| Exe carries the new icon | Extract the exe's icon | Pass |
+| Installer and portable builds are two different files | `npm run dist` | **Fail, then fixed** (D-08) |
+| Installer installs and uninstalls on a clean machine | | **Not tested** |
+
+## 8. Defects found, and what happened to them
+
+Severity is the tester's own judgement.
+
+| ID | Defect | Severity | Found by | Status |
+|---|---|---|---|---|
+| D-01 | Logins saved from a phone app (`android://…` address, for example Facebook) had no usable website link | Medium | Owner acceptance | **Fixed**, unit-tested (`renderer-logic`) |
+| D-02 | Opening a login in the in-app window could show a blank white window | High (as reported) | Owner acceptance | **Mitigated; not reproduced.** The default became the system browser, and splash and error pages were added so a failure now says why |
+| D-03 | The default auto-type shortcut (Ctrl+Alt+Space) is already used by another program | Medium | Live test | **Fixed:** new default Ctrl+Shift+Space, with a fallback list |
+| D-04 | The auto-type picker could close itself in a click-away race | Medium | Live test | **Fixed** |
+| D-05 | "Use the normal location" never moved a relocated vault back, leaving the user with no vault there | High | UI test | **Fixed** (it now copies the vault home first) |
+| D-06 | The "Vault moved" entry was missing from the moved copy's security log (written after the copy) | Low | End-to-end | **Fixed** |
+| D-07 | The demo's temporary profile was not deleted when the demo closed | Medium (leftover fake data) | End-to-end | **Fixed:** a cleanup helper retries after exit, plus a sweep of stale folders |
+| D-08 | The portable build overwrote the installer (both used one file name), so a release would have had only one file | High (release) | Release build | **Fixed:** separate names, and the portable build re-tested |
+| D-09 | `npm run icons` failed (it needs Electron to run) | Low | Documentation review | **Fixed** |
+| D-10 | The auto-type chooser still showed the old logo and round icons after the redesign | Low | Visual review | **Fixed** |
+| D-11 | The first-run wizard's "restore" and "demo" links appeared on every step, including the recovery-key step | Low | Visual review | **Fixed** |
+| D-12 | The update check would query a placeholder repository | Low | Code review | **Fixed** (reports "unknown" until a real URL is set) |
+| D-13 | Demo banner and sidebar caption wrapped to two lines; the fourth health tile sat alone on a row | Cosmetic | Visual review | **Fixed** |
+| D-14 | A stray focus rectangle showed inside the quick-launch search box | Cosmetic | Visual review | **Fixed** |
+| D-15 | Action buttons in the auto-type chooser wrapped their labels | Cosmetic | Visual review | **Fixed** |
+| D-16 | The "Open security page" buttons were a column of loud solid buttons | Cosmetic | Visual review | **Fixed** (quiet until hovered) |
+| D-17 | **Electron 44.5.1 is affected by GHSA-jr5w-w6x2-84p9** (CVSS 7.4, compromised intermediate certificates), fixed in 44.9.1. Electron ships inside the app, so this is a runtime exposure | **High** | Full `npm audit` | **Open.** Upgrade to the latest 44.x (44.12.0) is planned and must be followed by a full re-test |
+| D-18 | The CI audit step used `--omit=dev`, and Electron is a dev dependency, so CI would never have caught D-17 | Medium | Analysis of D-17 | **Open.** CI should audit all dependencies |
+
+**Accepted risk:** the remaining audit findings (`tar`, `cross-spawn`, `undici`, `minimatch`, `fast-uri` and the electron-builder chain) are in build-time tooling only and are not shipped in the app. The non-breaking updates will be applied with D-17; those that would require downgrading electron-builder are accepted and recorded here.
+
+## 9. Performance
+
+Measured on the test machine, 5,000 logins, default scrypt settings (Node 22.21).
+
+| Operation | Result |
+|---|---:|
+| Unlock (password → decrypted vault, 5 runs) | 516–527 ms, almost all of it scrypt (deliberately slow) |
+| Create a new profile | 522 ms |
+| Save 5,000 items (encrypt and write atomically) | 15 ms |
+| Vault file size, 5,000 items | 1.9 MB |
+| Vault health analysis, 5,000 items | 382 ms |
+| Parse a 5,000-row CSV import | 20 ms |
+| 1,000 TOTP codes | 11 ms |
+
+Result: well inside what a person would notice. The half-second unlock is the intended cost of resisting password guessing.
+
+## 10. Security-focused testing
+
+| Check | Method | Result |
+|---|---|---|
+| Nothing readable is written to disk | Unit test scans the vault file for the password, a site name, a username and a 2-step secret | None found |
+| Tampering is detected | Unit test flips a byte of the encrypted data | Rejected as corrupted, never silently accepted. (Tampering with a wrapped key is covered indirectly: a wrong key fails the same authenticated decryption.) |
+| Wrong password, wrong PIN, wrong recovery key | Unit tests | Rejected; the PIN switches itself off after 5 tries |
+| Sign-in throttling survives a restart | Unit test; also checked by the earlier UI suite (see gap 1) | Pass |
+| A vault changed elsewhere is not overwritten | Unit test (simulated sync) | Pass |
+| Settings cannot be poisoned by unknown keys | Unit test | Pass |
+| The strict CSP is enforced | Every end-to-end run fails on any console error | 0 errors |
+| Run-as-node and the Node inspector are off in packaged builds | See 7.4 | Pass |
+| The demo code cannot reach the real vault | End-to-end: the real window stays locked and the attempt is not counted | Pass |
+| Production dependency vulnerabilities | `npm audit --omit=dev` | 0 |
+| Electron runtime vulnerability | `npm audit` | **Found (D-17)** |
+
+**Not performed:** penetration testing, fuzzing of the importers and parsers, memory forensics of a running process, side-channel analysis, and any review by a third party.
+
+## 11. Known gaps and what was not tested
+
+1. **Regression gap.** A larger scripted UI suite (61 checks covering the wizard, recovery key, onboarding, item types, tags, trash and undo, re-confirmation dialogs, throttle, import, backup and restore, moving the vault, the security log, site logos and the tray) passed repeatedly **before** the visual redesign, but those scripts were lost with a temporary folder and were **not re-run afterwards**. The redesign changed styles, icons and markup, and one line of interface logic. Afterwards, the 35-check smoke test, a manual walk-through of the wizard to an empty vault, and a visual review of every screen were done instead. **Rebuilding that suite inside the repository is the highest-value next test task.**
+2. **Auto-type** live tests are not in the repository and were not re-run after the redesign (see 7.2). The tray was verified by hand only.
+3. **The installer** was built but never installed and uninstalled on a clean machine.
+4. **The Samsung Pass importer** was written to the documented format and tested only with a synthetic file, never a real export.
+5. **QR scanning** of a screen was verified manually by the owner with a real account, but is not automated.
+6. **The update check** was tested only for the placeholder guard, never against a real published release.
+7. **Operating systems and displays:** only Windows 11 on one machine. Not tested: Windows 10, high-DPI scaling beyond 100%, multi-monitor, other languages, or very small windows.
+8. **Accessibility** was not formally tested (no screen reader, no contrast tool). The interface has visible focus rings, labelled controls, a focus trap and Esc handling in dialogs, but this is by design review, not measurement.
+9. **No load or soak testing** beyond the 5,000-item run, and no testing of a vault larger than that.
+
+## 12. Test incidents
+
+Things that went wrong while testing, recorded so the results can be trusted.
+
+| ID | What happened | Effect | Lesson |
+|---|---|---|---|
+| I-01 | Two UI test files were first run in parallel | False failures from CPU contention | Run suites one after the other |
+| I-02 | During the live auto-type run an unrelated program's window had focus, so the test shortcut targeted it, and fake test credentials may have been typed into it | One scenario failed; a user's open document may have been touched | Live auto-type tests must not run while the machine is in use |
+| I-03 | An early clean-up killed every Electron process rather than only the test ones | May have closed unrelated Electron apps | Always scope clean-up to the test's own processes |
+| I-04 | A check launched the packaged app on the machine's real profile | A stray window; no data changed | Always pass a throwaway data folder |
+| I-05 | A fixed 3-second wait in a test was too short for the slower portable build | One false failure | The test now polls instead of sleeping |
+| I-06 | A debugger left attached to a test instance kept it from exiting | Made D-07 look worse than it was; the cleanup was hardened anyway | Detach tools before judging shutdown behaviour |
+
+## 13. Exit criteria
+
+| Criterion | Target | Status |
+|---|---|---|
+| All unit tests pass | 66 / 66 | Met |
+| End-to-end passes on source, unpacked and portable builds | 35 / 35 each | Met |
+| No console errors under the strict CSP | 0 | Met |
+| Lint clean | 0 problems | Met |
+| No open Critical or High **functional** defects | 0 | Met |
+| No known vulnerability in shipped code | 0 | **Not met (D-17)** |
+| Installer verified on a clean machine | Done | **Not met** |
+
+## 14. How to reproduce
+
+```bash
+npm install
+npm run lint                                           # static analysis
+npm test                                               # 66 unit tests
+node --test --experimental-test-coverage               # with the coverage table in section 6
+npm run test:e2e                                       # 35 end-to-end checks (opens windows)
+npm run pack
+PK_EXE=dist/win-unpacked/PassKeeper.exe npm run test:e2e   # the same checks on the packaged build
+npm audit --omit=dev                                   # production dependencies
+npm audit                                              # everything, including Electron
+```
