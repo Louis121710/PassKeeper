@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "description": "A local-first, encrypted password manager for Windows with a built-in authenticator and system-wide auto-type.",
   "main": "src/main/main.js",
-  "author": "Louis",
+  "author": {
+    "name": "Louis Venter",
+    "url": "https://github.com/Louis121710"
+  },
   "license": "MIT",
   "homepage": "https://github.com/Louis121710/PassKeeper#readme",
   "repository": {
@@ -41,7 +44,7 @@
   "build": {
     "appId": "com.passkeeper.app",
     "productName": "PassKeeper",
-    "copyright": "Copyright (c) 2026 Louis",
+    "copyright": "Copyright (c) 2026 Louis Venter",
     "directories": {
       "output": "dist"
     },

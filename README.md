@@ -622,7 +622,7 @@ nothing. See [the demo section](#try-it-with-no-real-data).
 
 ## How this was built
 
-PassKeeper was built by Louis **with AI assistance, using [Claude Code](https://claude.com/claude-code)**. Roughly, the split was:
+PassKeeper was built by Louis Venter **with AI assistance, using [Claude Code](https://claude.com/claude-code)**. Roughly, the split was:
 
 - **The owner** decided what to build and why: the features, the look, the security trade-offs and what was left out (a server, a browser
   extension, a phone app). They used the app with their own real accounts, reported defects (for example the blank login window and the
@@ -641,7 +641,7 @@ report security problems privately as described in [SECURITY.md](SECURITY.md). E
 
 ## License and credits
 
-[MIT](LICENSE) © 2026 Louis.
+[MIT](LICENSE) © 2026 Louis Venter.
 
 Built with [Electron](https://www.electronjs.org), [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0),
 [electron-builder](https://www.electron.build) and [ESLint](https://eslint.org). The bundled
