@@ -6,9 +6,9 @@
 
 **A local-first, encrypted password manager for Windows, with a built-in authenticator and system-wide auto-type.**
 
-[![CI](https://github.com/OWNER/PassKeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/PassKeeper/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/OWNER/PassKeeper/actions/workflows/codeql.yml/badge.svg)](https://github.com/OWNER/PassKeeper/actions/workflows/codeql.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/PassKeeper?include_prereleases&label=release)](https://github.com/OWNER/PassKeeper/releases)
+[![CI](https://github.com/Louis121710/PassKeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/Louis121710/PassKeeper/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Louis121710/PassKeeper/actions/workflows/codeql.yml/badge.svg)](https://github.com/Louis121710/PassKeeper/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/Louis121710/PassKeeper?include_prereleases&label=release)](https://github.com/Louis121710/PassKeeper/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Electron](https://img.shields.io/badge/Electron-44-47848f?logo=electron&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=node.js&logoColor=white)
@@ -35,6 +35,7 @@ account, no server and no telemetry. The only network requests it can ever make 
 It started as a small personal tool and grew into a complete desktop app: a designed interface, an authenticator, auto-type that
 works in any window, backups, importers, an installer, a test suite and CI. It is also a portfolio project, so everything here is
 written to be read: the code is small and framework-free, and the design decisions are written down in [docs/](docs).
+It was built **with AI assistance** (Claude Code); see [How this was built](#how-this-was-built).
 
 > **Status.** Complete and working, but **not independently audited**. Read [Security](#security) and its honest limits before
 > trusting it with the only copy of anything important.
@@ -54,6 +55,7 @@ written to be read: the code is small and framework-free, and the design decisio
 - [Testing](#testing) (test report)
 - [Development](#development) (scripts, tests, building, CI, releasing)
 - [Roadmap](#roadmap) · [FAQ](#faq) · [Troubleshooting](#troubleshooting)
+- [How this was built](#how-this-was-built)
 - [Contributing](#contributing) · [License and credits](#license-and-credits)
 
 ---
@@ -138,7 +140,7 @@ You need **Windows 10 or 11** and [**Node.js 20 or newer**](https://nodejs.org) 
 database, no compiler and no other service to set up.
 
 ```bash
-git clone https://github.com/OWNER/PassKeeper.git
+git clone https://github.com/Louis121710/PassKeeper.git
 cd PassKeeper
 npm install          # installs Electron and the dev tools (about a minute)
 npm start            # opens PassKeeper
@@ -492,7 +494,7 @@ gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is t
 | **End-to-end** | 35 checks driving the real app over DevTools | **35 / 35 pass** on the source, unpacked and portable builds, with **zero** console errors under the strict CSP |
 | **Live auto-type** | 11 scenarios typing real keystrokes into a stand-in login window | 10 / 11 pass; the one failure was another program's window stealing focus |
 | **Exploratory and visual** | First run, every screen in light and dark, packaged-app checks | Complete |
-| **Owner acceptance** | Used with real accounts by the author | 2 defects reported, both addressed |
+| **Owner acceptance** | Used with real accounts by the project owner | 2 defects reported, both addressed |
 | **Performance** | A 5,000-item vault | Unlock about 0.5 s (scrypt, on purpose) · save 15 ms · health analysis 0.4 s |
 | **Security** | Tamper detection, throttling that survives restarts, stale-file guard, Electron fuses, the demo code's isolation | Pass; no penetration test or external audit |
 
@@ -578,7 +580,7 @@ Not built yet, in rough priority order (designs and reasoning in [docs/ROADMAP.m
 
 ## FAQ
 
-**Is it safe to use for real passwords?** It is carefully built, but it has had no independent audit and one person wrote it.
+**Is it safe to use for real passwords?** It is carefully built, but it has had no independent audit and it was made by one person working with an AI assistant.
 Use it for real data only if you accept that, keep your recovery key and backups safe, and keep another copy of anything critical.
 
 **What happens if I forget my password?** If you saved the recovery key, use *Forgot your password?* on the lock screen. If you did
@@ -617,6 +619,19 @@ nothing. See [the demo section](#try-it-with-no-real-data).
 | I want to start over | *Settings → Danger zone → Erase this vault*, or delete `%APPDATA%\PassKeeper`. This cannot be undone. |
 
 ---
+
+## How this was built
+
+PassKeeper was built by Louis **with AI assistance, using [Claude Code](https://claude.com/claude-code)**. Roughly, the split was:
+
+- **The owner** decided what to build and why: the features, the look, the security trade-offs and what was left out (a server, a browser
+  extension, a phone app). They used the app with their own real accounts, reported defects (for example the blank login window and the
+  Facebook link), and reviewed and approved the design.
+- **The AI assistant** wrote the implementation, the unit and end-to-end tests, the test report and the documentation, ran the tests,
+  and found and fixed many of the defects listed in the [test report](docs/TEST-REPORT.md). Every commit carries a `Co-Authored-By` line to say so.
+
+Nothing was audited by a third party, and the testing was done by the builders, not by independent QA. The code is deliberately
+small and commented so that anyone, including the owner, can read it and check it.
 
 ## Contributing
 

@@ -6,13 +6,13 @@
   "main": "src/main/main.js",
   "author": "Louis",
   "license": "MIT",
-  "homepage": "https://github.com/OWNER/PassKeeper#readme",
+  "homepage": "https://github.com/Louis121710/PassKeeper#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/PassKeeper.git"
+    "url": "git+https://github.com/Louis121710/PassKeeper.git"
   },
   "bugs": {
-    "url": "https://github.com/OWNER/PassKeeper/issues"
+    "url": "https://github.com/Louis121710/PassKeeper/issues"
   },
   "keywords": [
     "password-manager",
