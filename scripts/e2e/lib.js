@@ -45,8 +45,12 @@ function connect(wsUrl) {
 let nextPort = 9500 + Math.floor(Math.random() * 300);
 
 // Starts the app (demo mode unless asked otherwise). Returns helpers for the page, plus stop().
-async function launch({ args = ['--demo'], width = 1280, height = 800 } = {}) {
+// inspect: also open the Node inspector, so a test can reach the main process (stub native dialogs, check the tray). Source builds only:
+// packaged builds switch the inspector off on purpose.
+async function launch({ args = ['--demo'], width = 1280, height = 800, inspect = false } = {}) {
     const port = nextPort++;
+    const inspectPort = inspect ? nextPort++ : 0;
+    if (inspect) args = [...args, `--inspect=${inspectPort}`];
     // PK_EXE=dist/win-unpacked/PassKeeper.exe runs the same checks against a packaged build
     const exe = process.env.PK_EXE ? path.resolve(ROOT, process.env.PK_EXE) : null;
     const proc = exe
@@ -68,8 +72,22 @@ async function launch({ args = ['--demo'], width = 1280, height = 800 } = {}) {
     // a fixed viewport makes screenshots and layout checks repeatable
     await page.call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await sleep(800);
+    let main = null;
+    if (inspect) {
+        for (let i = 0; i < 30 && !main; i++) {
+            try { main = await connect((await getJson(`http://127.0.0.1:${inspectPort}/json`))[0].webSocketDebuggerUrl); } catch (e) { await sleep(300); }
+        }
+        if (!main) throw new Error('Could not reach the main process inspector');
+    }
+    const userDataArg = args.find((a) => a.startsWith('--user-data-dir='));
     const app = {
-        port, page, errors, sleep,
+        port, page, errors, sleep, proc,
+        userData: userDataArg ? userDataArg.slice('--user-data-dir='.length) : null,
+        // run code in the main process (needs inspect: true)
+        mainEval: (code) => main.eval(`(async () => { const electron = process.mainModule.require('electron'); return (${code}); })()`),
+        // native file dialogs cannot be clicked by a script, so replace them: the next Open / Save dialog answers with these paths
+        stubDialogs: ({ open = null, save = null } = {}) => app.mainEval(`(() => { const { dialog } = electron; dialog.showOpenDialog = async () => ({ canceled: ${JSON.stringify(!open)}, filePaths: ${JSON.stringify(open ? [open] : [])} }); dialog.showSaveDialog = async () => ({ canceled: ${JSON.stringify(!save)}, filePath: ${JSON.stringify(save)} }); return 1; })()`),
+        reload: async () => { await page.call('Page.reload'); await sleep(2500); },
         eval: (code) => page.eval(code),
         click: async (selector) => {
             const r = await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false; e.click(); return true; })()`);
@@ -82,9 +100,25 @@ async function launch({ args = ['--demo'], width = 1280, height = 800 } = {}) {
         screenshot: async (file) => { const r = await page.call('Page.captureScreenshot', { format: 'png' }); require('fs').writeFileSync(file, Buffer.from(r.data, 'base64')); },
         // the demo password is pre-filled on the lock screen
         signIn: async () => { await app.click('#signInBtn'); await sleep(2500); },
-        stop: () => { page.close(); try { execFileSync('taskkill', ['/F', '/T', '/PID', String(proc.pid)], { stdio: 'ignore' }); } catch (e) { /* already gone */ } }
+        stop: () => { page.close(); if (main) main.close(); try { execFileSync('taskkill', ['/F', '/T', '/PID', String(proc.pid)], { stdio: 'ignore' }); } catch (e) { /* already gone */ } }
     };
     return app;
 }
 
-module.exports = { launch, sleep, connect, ROOT };
+// Collects PASS / FAIL lines and sets the exit code
+function reporter() {
+    const results = [];
+    return {
+        check(name, ok, detail) {
+            results.push(!!ok);
+            console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || detail === undefined ? '' : '  ' + JSON.stringify(detail)}`);
+        },
+        finish() {
+            const failed = results.filter((r) => !r).length;
+            console.log(`\n${results.length - failed} passed, ${failed} failed`);
+            process.exit(failed ? 1 : 0);
+        }
+    };
+}
+
+module.exports = { launch, sleep, connect, reporter, ROOT };
