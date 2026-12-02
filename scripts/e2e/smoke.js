@@ -43,8 +43,9 @@ async function showcaseFlow() {
         check('1111 did not count as a wrong password', (await app.eval(`api.status().then(s => s.wait.allowed)`)) === true);
 
         for (const pid of spawned) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
-        await sleep(3000);
-        check('closing the demo brings the real (still locked) window back', (await app.eval('document.visibilityState')) === 'visible' && (await app.visible('#lock')) && !(await app.visible('#app')));
+        let back = false;
+        for (let i = 0; i < 20 && !back; i++) { await sleep(500); back = (await app.eval('document.visibilityState')) === 'visible'; }
+        check('closing the demo brings the real (still locked) window back', back && (await app.visible('#lock')) && !(await app.visible('#app')));
     } catch (e) {
         check('the demo-code flow completed', false, String(e && e.message || e));
     } finally {

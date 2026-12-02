@@ -1,6 +1,6 @@
 "use strict";
 // Renders assets/icon.svg into the PNG and ICO files the app and installer need.
-//   npx electron scripts/make-icons.js
+//   npm run icons
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow } = require('electron');
