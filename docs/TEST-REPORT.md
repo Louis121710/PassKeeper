@@ -163,6 +163,7 @@ Auto-type presses real keys into other programs, so it was tested against a stan
 | Exe carries the new icon | Extract the exe's icon | Pass |
 | Installer and portable builds are two different files | `npm run dist` | **Fail, then fixed** (D-08) |
 | Installer installs, runs and uninstalls | `Setup.exe /S /D=<temp folder>`, run the 35-check smoke suite against the installed app, then `Uninstall PassKeeper.exe /S` | **Pass on the development machine:** exit code 0; files laid out; `autotype.ps1` unpacked; a Start-menu entry and an uninstall entry (version 1.0.0, publisher "Louis Venter") created, then removed; install folder removed; the installed app passed 35 / 35; the real vault files were **byte-for-byte identical** before and after. This was **not** a clean machine or a fresh VM. |
+| The published v1.0.0 release | Download the release assets from GitHub, verify `SHA256SUMS.txt`, then repeat the install test above with **that** installer | **Pass:** the downloaded files match the checksums; the released installer installed, passed **35 / 35**, and uninstalled cleanly; the real vault files were unchanged. (The CI-built executables are the files tested, not a local build.) |
 
 ### 7.5 Regression suites (72 checks)
 
@@ -262,6 +263,7 @@ Things that went wrong while testing, recorded so the results can be trusted.
 | I-06 | A debugger left attached to a test instance kept it from exiting | Made D-07 look worse than it was; the cleanup was hardened anyway | Detach tools before judging shutdown behaviour |
 | I-07 | Upgrading Electron failed because the owner's own copy of PassKeeper (on their real profile) had Electron's files locked | The upgrade was blocked; after the owner asked for it to be quit, the tester stopped that process. The vault file was checked afterwards and was intact | Check what is running from `node_modules` before upgrading, and never stop it without being asked |
 | I-08 | The vault regression suite crashed at the end, before printing its summary, because it tried to delete its profile folder while Chromium still had files open | One false "no result" run; all 32 checks had passed | Clean-up must tolerate files still in use and must never hide the result |
+| I-09 | On the released installer one check ("closing the demo brings the real window back") failed, although it had passed on the previous build. Investigation showed the product was right (Electron reported the window visible and focused) and the test was wrong: it read `document.visibilityState`, which says "hidden" for a visible window that other programs cover | A false alarm, found and understood before release | A test must measure the thing itself. The check now asks Windows whether the app has a visible window, which also works on packaged builds. The suite was re-run on the source, unpacked and installed builds |
 
 ## 13. Exit criteria
 

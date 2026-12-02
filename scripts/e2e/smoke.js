@@ -22,6 +22,15 @@ const showcaseProcesses = () => {
     } catch (e) { return []; }
 };
 
+// Does the app that was started with this data folder have a visible window right now? Asked of Windows itself: a page's
+// document.visibilityState is unreliable (it reads 'hidden' for a window that is visible but covered by other programs).
+const hasVisibleWindow = (userDataDir) => {
+    try {
+        const script = `$d = '${userDataDir.replace(/'/g, "''")}'; $any = $false; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*$d*" -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { $p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; if ($p -and $p.MainWindowHandle -ne 0) { $any = $true } }; $any`;
+        return execFileSync('powershell.exe', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim() === 'True';
+    } catch (e) { return false; }
+};
+
 async function showcaseFlow() {
     const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-showcase-'));
     const app = await launch({ args: [`--user-data-dir=${userData}`] });
@@ -38,13 +47,13 @@ async function showcaseFlow() {
         await app.setValue('lpPass', '1111'); await app.click('#signInBtn');
         for (let i = 0; i < 20 && !spawned.length; i++) { await sleep(500); spawned = showcaseProcesses().filter((p) => !before.has(p)); }
         check('typing 1111 starts a separate demo process', spawned.length === 1, spawned);
-        check('the real window steps aside', (await app.eval('document.visibilityState')) === 'hidden');
+        check('the real window steps aside', hasVisibleWindow(userData) === false);
         check('the real vault is still locked and the field was cleared', !(await app.visible('#app')) && (await app.eval(`document.getElementById('lpPass').value === ''`)));
         check('1111 did not count as a wrong password', (await app.eval(`api.status().then(s => s.wait.allowed)`)) === true);
 
         for (const pid of spawned) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
         let back = false;
-        for (let i = 0; i < 20 && !back; i++) { await sleep(500); back = (await app.eval('document.visibilityState')) === 'visible'; }
+        for (let i = 0; i < 20 && !back; i++) { await sleep(500); back = hasVisibleWindow(userData); }
         check('closing the demo brings the real (still locked) window back', back && (await app.visible('#lock')) && !(await app.visible('#app')));
     } catch (e) {
         check('the demo-code flow completed', false, String(e && e.message || e));
