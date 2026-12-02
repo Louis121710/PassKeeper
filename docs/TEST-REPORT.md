@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Product** | PassKeeper 1.0.0, a local-first password manager for Windows (Electron) |
-| **Build under test** | Source at commit `e3de5b6`; also the unpacked, portable and installer builds produced from it |
+| **Build under test** | Source at commit `46fcf42`; also the unpacked, portable and installer builds produced from it |
 | **Report date** | 2 December 2026 |
 | **Tested by** | Developer testing only. The test suites, scripts and this report were written and run with AI assistance (Claude Code); the project owner used the app with their own accounts, reviewed the results and reported defects (the owner-acceptance rows below). There was **no independent QA team and no external security audit**; this report says what was and was not covered so you can judge it for yourself. |
 | **Result** | **Pass for a personal / portfolio release**, with the open items and gaps listed in [section 11](#11-known-gaps-and-what-was-not-tested). Not a substitute for an independent security review. |
