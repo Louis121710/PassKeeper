@@ -118,7 +118,7 @@ module.exports = function registerWindows(ctx) {
         ctx.prefs = { closeToTray: settings.closeToTray !== false, lockOnMinimize: !!settings.lockOnMinimize };
         ctx.contentProtection = !!settings.blockScreenshots;
         for (const w of BrowserWindow.getAllWindows()) { try { w.setContentProtection(ctx.contentProtection); } catch (e) { /* ignore */ } }
-        if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!settings.openAtLogin, args: ['--hidden'] });
+        if (app.isPackaged && !ctx.demo) app.setLoginItemSettings({ openAtLogin: !!settings.openAtLogin, args: ['--hidden'] });
         ctx.autotype.apply(settings);
     };
     ctx.prefs = { closeToTray: true, lockOnMinimize: false };

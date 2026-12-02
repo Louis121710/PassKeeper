@@ -37,3 +37,34 @@ test('the demo vault opens with the published password and shows off every featu
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('the bundled sample exports are recognised and import cleanly', () => {
+    const { parseExport } = require('../src/shared/importers');
+    const read = (n) => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'demo-files', n), 'utf8');
+
+    const chrome = parseExport(read('chrome-export.csv'));
+    assert.equal(chrome.source, 'Chrome / Google');
+    assert.equal(chrome.items.length, 5);
+    assert.ok(chrome.items.every((i) => i.password && i.username));
+
+    const bw = parseExport(read('bitwarden-export.csv'));
+    assert.equal(bw.source, 'Bitwarden');
+    assert.equal(bw.items.filter((i) => i.type === 'login').length, 3);
+    assert.equal(bw.items.filter((i) => i.type === 'note').length, 1);
+    assert.equal(bw.accounts.length, 2, 'two 2-step keys come across');
+    assert.equal(bw.problems.length, 0);
+});
+
+test('the demo code can never be a real PIN, so it can never shadow one', async () => {
+    const { SHOWCASE_CODE } = require('../src/main/demo');
+    assert.equal(SHOWCASE_CODE, '1111');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-pin-test-'));
+    try {
+        const store = new VaultStore(path.join(dir, 'vault.enc'), { isEncryptionAvailable: () => false });
+        await assert.rejects(() => store.createProfile({ name: 'T', password: 'a-long-test-password', pin: '1111' }), /reserved/);
+        await store.createProfile({ name: 'T', password: 'a-long-test-password' });
+        await assert.rejects(() => store.setPin('1111'), /reserved/);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

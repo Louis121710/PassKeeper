@@ -10,6 +10,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - New angular logo: chamfered tile and a faceted, straight-edged shield (app icon, tray, installer and in-app mark).
 
 ### Added
+- A demo code: typing 1111 on the lock screen (password field or 4-digit PIN) opens an isolated, self-signing-in demo with invented accounts while the real vault stays locked and hidden; the real window returns when the demo closes. 1111 is reserved and cannot be set as a PIN.
+- Sample Chrome and Bitwarden export files, importable with one click in the demo, and a richer demo vault.
 - `npm run test:e2e` (a smoke test that drives the real app) and `npm run screenshots`.
 - Demo mode is reachable from inside the app (first-run screen and Settings), shows a persistent demo banner, pre-fills the demo password, ships a richer set of invented accounts, and removes its throwaway profile when closed.
 

@@ -65,6 +65,19 @@ module.exports = function registerDataIpc(ctx) {
         return { ...result, source: parsed.source, accountsAdded: accounts.added, problems: parsed.problems.slice(0, 5) };
     });
 
+    // Demo only: imports one of the bundled sample exports, so the importers can be tried without a file of your own
+    handle('import-demo-sample', (which) => {
+        if (!ctx.demo) throw new Error('Sample files are only available in the demo.');
+        const files = { chrome: 'chrome-export.csv', bitwarden: 'bitwarden-export.csv' };
+        if (!files[which]) throw new Error('Unknown sample file.');
+        store.getAll(); // throws if locked
+        const parsed = parseExport(readImport(path.join(__dirname, '..', 'demo-files', files[which])));
+        const result = mergeItems(parsed.items);
+        const accounts = parsed.accounts.length ? ctx.addAccounts(parsed.accounts) : { added: 0, skipped: 0 };
+        ctx.log('import', `${result.count} from ${parsed.source} (sample)`);
+        return { ...result, source: parsed.source, accountsAdded: accounts.added, problems: parsed.problems.slice(0, 5) };
+    });
+
     handle('import-spass', async (password) => {
         store.getAll(); // throws if locked
         if (typeof password !== 'string' || !password) throw new Error('Type the password you chose when you exported from Samsung Pass.');
@@ -202,9 +215,7 @@ module.exports = function registerDataIpc(ctx) {
 
     // Starts a second copy of PassKeeper in demo mode: invented accounts in a throwaway profile, so people can try every feature
     handle('open-demo', () => {
-        if (ctx.demo) throw new Error('This already is the demo.');
-        const args = app.isPackaged ? ['--demo'] : [app.getAppPath(), '--demo'];
-        require('child_process').spawn(process.execPath, args, { detached: true, stdio: 'ignore' }).unref();
+        ctx.launchDemo();
         return {};
     });
 

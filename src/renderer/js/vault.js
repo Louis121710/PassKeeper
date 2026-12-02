@@ -505,6 +505,14 @@ export async function importFile() {
     await finishImport(res, 'Delete the export file now: it holds your passwords in readable text.');
 }
 
+// Demo only: imports one of the bundled sample exports
+export async function importSample(el) {
+    const res = await api.importDemoSample(el.dataset.v);
+    if (!res.ok) { toast(res.error || res.message || 'Import failed.'); return; }
+    closeImport();
+    await finishImport(res, 'This was a sample file with invented accounts. Nothing was read from your computer.');
+}
+
 export async function importSpass() {
     const pw = $('spassPw').value;
     if (!pw) return toast('Type the password you chose when you exported from Samsung Pass.');

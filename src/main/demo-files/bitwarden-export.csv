@@ -1,0 +1,5 @@
+folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+Work,1,login,Slack,,,0,https://slack.com/signin,demo@work.example,Sl6!tG3#bX8$nV2mQ9,otpauth://totp/Slack:demo@work.example?secret=JBSWY3DPEHPK3PXP&issuer=Slack
+Home,0,login,Hulu,,,0,https://auth.hulu.com,family@example.com,hulu-password,
+Home,0,login,Disney+,,,0,https://www.disneyplus.com/login,family@example.com,Ds4#wR7!kP2$yL9xH3,otpauth://totp/Disney:family@example.com?secret=NBSWY3DPEB3W64TMMQQQ&issuer=Disney
+,0,note,Garage door code,"Keypad code: 4821. Spare key is under the blue pot.",,0,,,,

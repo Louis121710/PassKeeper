@@ -52,6 +52,7 @@ export function route() {
     const demo = S.demo || st.demo;
     $('demoBanner').hidden = !demo;
     $('demoStrip').hidden = !demo;
+    $('importSample').hidden = !demo;
     $('demoBtn').hidden = !!demo;
     document.querySelectorAll('[data-act="open-demo"]').forEach((b) => { b.hidden = !!demo; });
     if (demo) document.title = 'PassKeeper (demo)';
@@ -64,6 +65,8 @@ export function route() {
     if (!st.exists) { setDoorAvatar(''); return showPanel('create'); }
     setDoorAvatar(st.profileName);
     showPanel(st.pinEnabled ? 'pin' : 'pass');
+    // opened with the demo code: sign in by itself, so the demo just appears
+    if (demo && demo.auto && !S.demoAutoDone) { S.demoAutoDone = true; setTimeout(submitPassword, 500); }
     $('forgotLink').hidden = false;
     if (st.wait && !st.wait.allowed) startWait(st.wait.retryInSeconds);
 }
@@ -163,6 +166,7 @@ async function submitPin() {
     if (res.ok) return enter();
 
     S.pinBuf = '';
+    if (res.showcase) { document.querySelectorAll('#pinDots i').forEach((d) => d.classList.remove('on')); return showMsg('Opening the demo…', 'info'); }
     document.querySelectorAll('#pinDots i').forEach((d) => d.classList.remove('on'));
     bad();
     if (res.locked || res.unavailable) {
@@ -185,6 +189,7 @@ export async function submitPassword() {
     const res = await api.unlockPassword(pw);
     S.busy = false;
     if (res.ok) { $('lpPass').value = ''; return enter(); }
+    if (res.showcase) { $('lpPass').value = ''; return showMsg('Opening the demo…', 'info'); }
     bad();
     if (res.tooMany) return startWait(res.retryInSeconds);
     $('lpPass').select();

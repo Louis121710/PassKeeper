@@ -587,6 +587,13 @@
                     <button class="ghost" data-act="import-spass" data-ic="download">Choose .spass file</button>
                 </div>
             </div>
+            <div id="importSample" class="import-opt col" hidden>
+                <div class="import-text"><b>Try it with a sample file</b><span>Demo only. These are invented exports, so you can see an import work without a file of your own. The Bitwarden one also carries two 2-step keys into the Authenticator.</span></div>
+                <div class="btn-row">
+                    <button class="ghost" data-act="import-sample" data-v="chrome" data-ic="download">Sample Chrome export</button>
+                    <button class="ghost" data-act="import-sample" data-v="bitwarden" data-ic="download">Sample Bitwarden export</button>
+                </div>
+            </div>
             <p class="hint">Export files hold your passwords in readable text. Delete them as soon as the import is done.</p>
             <div class="modal-foot"><button class="ghost" data-act="close-import">Close</button></div>
         </div>
@@ -662,6 +669,7 @@
                     <ul class="tips">
                         <li><b>Forgot your password?</b> Use the recovery key you saved. Without it, nobody can open your vault, not even us.</li>
                         <li><b>Deleted something?</b> It stays in the Trash for 30 days. Use the Undo button, or the Trash filter in your vault.</li>
+                        <li><b>Showing PassKeeper to someone?</b> Type <b>1111</b> on the lock screen (as the password, or as a 4-digit PIN). A demo with made-up accounts opens, and your real vault stays locked and hidden until you close it.</li>
                         <li><b>Back up.</b> PassKeeper keeps a daily encrypted copy. Settings &rarr; Your data.</li>
                         <li><b>Your data stays here.</b> Passwords are encrypted on this computer. Nothing is sent anywhere, except the optional breach check (only 5 characters of a hash) and optional site logos.</li>
                         <li><b>2-step codes</b> live in the Authenticator tab. Add them by scanning a QR code on your screen.</li>

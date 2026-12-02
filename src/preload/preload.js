@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('api', {
 
     // import / export
     importFile: call('import-file'),
+    importDemoSample: call('import-demo-sample'),
     importSpass: call('import-spass'),
     exportCsv: call('export-csv'),
 

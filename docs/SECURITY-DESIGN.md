@@ -19,6 +19,16 @@ disagrees with the code, the code is the truth and this is a bug.
 | Password breaches | The vault-health check uses Have I Been Pwned *k-anonymity*: only the first five characters of each password's SHA-1 hash are sent, with response padding. The password and full hash never leave the machine. |
 | A forgotten password | An optional recovery key (160 bits of randomness) wraps the same data key. It is shown once, can be printed or saved, and is never stored in readable form. |
 
+## The demo code
+
+Typing `1111` on the lock screen (as the password, or as a 4-digit PIN) opens the demo. This is deliberate and public, and it is not a way into the vault:
+
+- It only **starts a separate PassKeeper process** in demo mode. That process has its own throwaway profile in a temporary folder, with invented data, and never reads the real vault, config, backups or security state. Everything the demo does (backups, moving the vault, erasing it, importing) happens inside that folder, which is deleted when the demo closes.
+- The real process does not decrypt anything for it and does not count it as a wrong password. While the demo is open the real window is hidden and its auto-type shortcut is released; both return when the demo closes, and the real vault is still locked.
+- `1111` can never be a real PIN: setting it is refused, so the code cannot shadow a real unlock. Real passwords must be at least 10 characters, so it cannot collide with one either.
+- The demo has no tray icon, cannot change the Windows start-up setting, and ends when its window closes.
+- Anyone who reaches your locked screen can open the demo. That is the intended use (showing the app to people) and gives them invented data only.
+
 ## Key hierarchy
 
 ```

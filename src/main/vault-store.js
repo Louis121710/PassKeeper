@@ -11,6 +11,7 @@ const fs = require('fs');
 const { promisify } = require('util');
 const { base32Encode } = require('../shared/totp');
 
+const { SHOWCASE_CODE } = require('./demo');
 const scrypt = promisify(crypto.scrypt);
 
 const VERSION = 2;
@@ -95,6 +96,7 @@ function checkPassword(pw) {
 }
 function checkPin(pin) {
     if (!/^\d{4,8}$/.test(String(pin))) throw new Error('A PIN must be 4 to 8 digits.');
+    if (String(pin) === SHOWCASE_CODE) throw new Error('1111 is reserved: typing it on the lock screen opens the demo. Choose a different PIN.');
 }
 function cleanName(name) {
     const n = String(name || '').trim();

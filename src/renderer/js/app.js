@@ -168,6 +168,7 @@ const actions = {
     import: vault.openImport,
     'close-import': vault.closeImport,
     'import-file': vault.importFile,
+    'import-sample': vault.importSample,
     'import-spass': vault.importSpass,
     'change-flow': (el) => vault.startChange(int(el)),
     'close-change': vault.closeChange,

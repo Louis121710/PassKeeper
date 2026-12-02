@@ -10,6 +10,93 @@ const check = (name, ok, detail) => {
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || detail === undefined ? '' : '  ' + JSON.stringify(detail)}`);
 };
 
+// ---- the demo code: typing 1111 on a REAL lock screen opens an isolated demo and leaves the real vault locked
+const { execFileSync } = require('child_process');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+
+const showcaseProcesses = () => {
+    try {
+        return execFileSync('powershell.exe', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match '--showcase' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.ProcessId }"], { encoding: 'utf8' }).split(/\s+/).filter(Boolean);
+    } catch (e) { return []; }
+};
+
+async function showcaseFlow() {
+    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-showcase-'));
+    const app = await launch({ args: [`--user-data-dir=${userData}`] });
+    let spawned = [];
+    try {
+        const before = new Set(showcaseProcesses());
+        await app.eval(`api.createProfile({ name: 'Owner', password: 'a-long-test-password-1' }).then(() => 1)`);
+        await app.page.call('Page.reload'); await sleep(2500);
+        check('a real vault shows the normal lock screen (no demo banner)', (await app.visible('#panelPass')) && !(await app.visible('#demoBanner')));
+
+        await app.setValue('lpPass', 'definitely-wrong-password'); await app.click('#signInBtn'); await sleep(1500);
+        check('a wrong password is still just a wrong password', (await app.text('#authMsg')).length > 0 && !(await app.text('#authMsg')).includes('demo'), await app.text('#authMsg'));
+
+        await app.setValue('lpPass', '1111'); await app.click('#signInBtn');
+        for (let i = 0; i < 20 && !spawned.length; i++) { await sleep(500); spawned = showcaseProcesses().filter((p) => !before.has(p)); }
+        check('typing 1111 starts a separate demo process', spawned.length === 1, spawned);
+        check('the real window steps aside', (await app.eval('document.visibilityState')) === 'hidden');
+        check('the real vault is still locked and the field was cleared', !(await app.visible('#app')) && (await app.eval(`document.getElementById('lpPass').value === ''`)));
+        check('1111 did not count as a wrong password', (await app.eval(`api.status().then(s => s.wait.allowed)`)) === true);
+
+        for (const pid of spawned) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
+        await sleep(3000);
+        check('closing the demo brings the real (still locked) window back', (await app.eval('document.visibilityState')) === 'visible' && (await app.visible('#lock')) && !(await app.visible('#app')));
+    } catch (e) {
+        check('the demo-code flow completed', false, String(e && e.message || e));
+    } finally {
+        for (const pid of showcaseProcesses()) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
+        app.stop();
+    }
+}
+
+// ---- the same code on the PIN keypad (a real profile that has a 4-digit PIN)
+async function showcasePin() {
+    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-showcase-pin-'));
+    const app = await launch({ args: [`--user-data-dir=${userData}`] });
+    try {
+        const before = new Set(showcaseProcesses());
+        await app.eval(`api.createProfile({ name: 'Owner', password: 'a-long-test-password-1', pin: '2468' }).then(() => 1)`);
+        await app.page.call('Page.reload'); await sleep(2500);
+        check('a profile with a PIN shows the keypad', await app.visible('#panelPin'));
+        for (const k of ['1', '1', '1', '1']) { await app.click(`[data-act="pin-key"][data-key="${k}"]`); await sleep(120); }
+        let spawned = [];
+        for (let i = 0; i < 20 && !spawned.length; i++) { await sleep(500); spawned = showcaseProcesses().filter((p) => !before.has(p)); }
+        check('typing 1 1 1 1 on the keypad opens the demo too', spawned.length === 1, spawned);
+        check('the real vault is still locked after the keypad code', !(await app.visible('#app')));
+        for (const pid of spawned) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
+    } catch (e) {
+        check('the keypad flow completed', false, String(e && e.message || e));
+    } finally {
+        for (const pid of showcaseProcesses()) { try { execFileSync('taskkill', ['/F', '/T', '/PID', pid], { stdio: 'ignore' }); } catch (e) { /* gone */ } }
+        app.stop();
+    }
+}
+
+// ---- a demo opened with the code signs itself in, and the sample import works
+async function showcaseDemo() {
+    const app = await launch({ args: ['--demo', '--showcase'] });
+    try {
+        for (let i = 0; i < 20 && !(await app.visible('#app')); i++) await sleep(500);
+        check('a demo opened by the code signs itself in', (await app.visible('#app')) && (await app.visible('#demoStrip')));
+        const before = await app.eval(`document.querySelectorAll('#grid .item').length`);
+        await app.click('.top-actions [data-act="import"]'); await sleep(400);
+        check('the demo import dialog offers sample files', await app.visible('#importSample'));
+        await app.click('[data-act="import-sample"][data-v="bitwarden"]'); await sleep(1500);
+        check('importing the sample Bitwarden file works and adds 2-step accounts', /Bitwarden/.test(await app.text('#dlg')) && /2-step/.test(await app.text('#dlg')), await app.text('#dlg'));
+        await app.click('#dlgOk'); await sleep(500);
+        check('the imported items appear in the vault', (await app.eval(`document.querySelectorAll('#grid .item').length`)) > before);
+        check('no errors were logged to the console (showcase demo)', app.errors.length === 0, app.errors);
+    } catch (e) {
+        check('the showcase demo completed', false, String(e && e.message || e));
+    } finally {
+        app.stop();
+    }
+}
+
 (async () => {
     const app = await launch();
     try {
@@ -65,6 +152,9 @@ const check = (name, ok, detail) => {
     } finally {
         app.stop();
     }
+    await showcaseFlow();
+    await showcasePin();
+    await showcaseDemo();
     const failed = results.filter((r) => !r).length;
     console.log(`\n${results.length - failed} passed, ${failed} failed`);
     process.exit(failed ? 1 : 0);

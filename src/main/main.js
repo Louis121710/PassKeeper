@@ -6,6 +6,7 @@ const os = require('os');
 const { app, safeStorage, powerMonitor, clipboard, Notification } = require('electron');
 
 const IS_DEMO = process.argv.includes('--demo');
+const IS_SHOWCASE = IS_DEMO && process.argv.includes('--showcase');   // opened by the demo code: signs itself in
 // Demo mode uses a throwaway folder so a real vault is never touched. It is removed again when the demo closes.
 const DEMO_DIR = IS_DEMO ? fs.mkdtempSync(path.join(os.tmpdir(), 'passkeeper-demo-')) : null;
 if (IS_DEMO) {
@@ -52,13 +53,33 @@ function start() {
     const ctx = {
         store, config, security,
         devTools: !app.isPackaged,            // developer tools are switched off in the installed app
-        demo: IS_DEMO ? { password: DEMO_PASSWORD } : null,
+        demo: IS_DEMO ? { password: DEMO_PASSWORD, auto: IS_SHOWCASE } : null,
         freshProfile: false,                  // true right after the profile is created, until the first lock
         pendingNotice: null,                  // "N wrong password attempts" shown once after the next successful sign-in
         secretOnClipboard: '',
         contentProtection: false,
         isQuitting: false,
         legacy: require('./legacy')(userData),
+
+        // Starts PassKeeper in demo mode as a separate process with its own throwaway profile, so nothing it does can touch the real vault.
+        // showcase = opened from the lock screen with the demo code: the real window steps aside and comes back when the demo closes.
+        launchDemo({ showcase = false } = {}) {
+            if (IS_DEMO) throw new Error('This already is the demo.');
+            if (ctx.showcaseChild) return;
+            const args = [...(app.isPackaged ? [] : [app.getAppPath()]), '--demo', ...(showcase ? ['--showcase'] : [])];
+            const child = require('child_process').spawn(process.execPath, args, { stdio: 'ignore', detached: !showcase });
+            child.on('error', () => { ctx.showcaseChild = null; ctx.say('The demo could not be started.'); });
+            if (!showcase) { child.unref(); return; }
+            ctx.showcaseChild = child;
+            ctx.autotype.stop();                         // let the demo have the auto-type shortcut
+            const win = ctx.window();
+            if (win && !win.isDestroyed()) win.hide();
+            child.on('exit', () => {
+                ctx.showcaseChild = null;
+                ctx.autotype.apply({});
+                if (!ctx.isQuitting) ctx.showWindow();
+            });
+        },
 
         // A Windows notification: visible even when PassKeeper is not the window in front
         say(message) { try { if (Notification.isSupported()) new Notification({ title: 'PassKeeper', body: message, silent: true }).show(); } catch (e) { /* ignore */ } },
@@ -113,7 +134,7 @@ function start() {
         ctx.windows.hardenElectron();
         if (IS_DEMO) await seedDemo(store);
         ctx.windows.create();
-        ctx.windows.createTray();
+        if (!IS_DEMO) ctx.windows.createTray();   // the demo has no tray: closing its window ends it (and deletes its profile)
         ctx.autotype.apply({}); // the shortcut works from the start (before unlocking it just brings PassKeeper forward)
         powerMonitor.on('lock-screen', () => ctx.lockNow(true)); // lock when the computer locks or sleeps
         powerMonitor.on('suspend', () => ctx.lockNow(true));

@@ -5,6 +5,7 @@ const path = require('path');
 const { dialog } = require('electron');
 const { handle } = require('../ipc');
 const { checkVaultFile } = require('../backup');
+const { SHOWCASE_CODE } = require('../demo');
 
 const fmtWait = (s) => (s >= 60 ? `${Math.ceil(s / 60)} minute${Math.ceil(s / 60) === 1 ? '' : 's'}` : `${s} second${s === 1 ? '' : 's'}`);
 
@@ -30,7 +31,11 @@ module.exports = function registerVaultIpc(ctx) {
         return {};
     });
 
+    // The demo code opens the demo (a separate process with invented data). It unlocks nothing and does not count as a wrong password.
+    const showcase = () => { ctx.launchDemo({ showcase: true }); return { ok: false, showcase: true }; };
+
     handle('unlock-password', async (password) => {
+        if (!ctx.demo && password === SHOWCASE_CODE) return showcase();
         const gate = security.check();
         if (!gate.allowed) return { ok: false, tooMany: true, retryInSeconds: gate.retryInSeconds, error: `Too many wrong passwords. Try again in ${fmtWait(gate.retryInSeconds)}.` };
         const ok = await store.unlockPassword(password);
@@ -43,6 +48,7 @@ module.exports = function registerVaultIpc(ctx) {
     });
 
     handle('unlock-pin', async (pin) => {
+        if (!ctx.demo && String(pin) === SHOWCASE_CODE) return showcase();
         const res = await store.unlockPin(pin);
         if (res.ok) ctx.afterUnlock('PIN');
         else if (!res.unavailable) security.note();

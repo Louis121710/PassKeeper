@@ -72,8 +72,9 @@ memory while the vault is unlocked (as with every desktop password manager). See
 
 ## Try it without any real data
 
-PassKeeper has a built-in **demo mode**: a throwaway profile full of invented accounts (weak, reused, old and breached passwords, notes, a card, 2-step codes, a trash and some security history), so every feature has something to show. It never touches a real vault and deletes itself when the window closes.
+PassKeeper has a built-in **demo mode**: a throwaway profile full of invented accounts (weak, reused, old and breached passwords, notes, a card, an identity, 2-step codes, a trash and some security history), plus sample Chrome and Bitwarden export files you can import with one click, so every feature has something to show. It never touches a real vault and deletes itself when the window closes.
 
+- **To show someone, type `1111` on the lock screen** (as the password, or as a 4-digit PIN). A demo opens by itself and signs in; your real vault stays locked and hidden behind it. When you close the demo, your own window comes back, still locked. The code never unlocks anything (see [the security notes](docs/SECURITY-DESIGN.md#the-demo-code)).
 - In the app: on the first-run screen choose **Try the demo with fake accounts**, or later **Settings, About, Try the demo**.
 - From a terminal: `npm run demo` (source) or `PassKeeper.exe --demo` (installed). The password is filled in for you.
 

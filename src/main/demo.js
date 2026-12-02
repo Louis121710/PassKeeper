@@ -2,6 +2,9 @@
 // Demo mode (npm run demo): a throwaway vault full of invented accounts, so anyone can look around without entering a real password.
 // It lives in a temporary folder that is deleted by the operating system, and never touches a real vault.
 const DEMO_PASSWORD = 'demo-password-1234';
+// Typed on the lock screen (as the password, or as a 4-digit PIN), this code opens the demo instead of the real vault.
+// It never unlocks anything: it only starts a separate demo process with invented data, so it is safe to show people.
+const SHOWCASE_CODE = '1111';
 
 async function seedDemo(store) {
     const now = Date.now();
@@ -44,4 +47,4 @@ async function seedDemo(store) {
     store.lock();
 }
 
-module.exports = { seedDemo, DEMO_PASSWORD };
+module.exports = { seedDemo, DEMO_PASSWORD, SHOWCASE_CODE };
