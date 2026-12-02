@@ -111,7 +111,8 @@ const { check, finish } = reporter();
         check('the run completed', false, String(e && e.message || e));
     } finally {
         app.stop();
-        fs.rmSync(userData, { recursive: true, force: true });
+        await sleep(1500);   // let Chromium release its files before the folder is removed
+        try { fs.rmSync(userData, { recursive: true, force: true }); } catch (e) { /* still in use: the OS clears the temp folder */ }
     }
     finish();
 })();
