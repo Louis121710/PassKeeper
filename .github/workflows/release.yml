@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Dependency audit (all dependencies, including Electron)
+        run: npm audit --audit-level=high
       - name: Build installer and portable exe
         run: npx electron-builder --win nsis portable --publish never
         env:

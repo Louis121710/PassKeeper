@@ -463,7 +463,7 @@ behaviour, known limits). In short:
 - **Hardened Electron:** `contextIsolation`, `sandbox`, no Node in the renderer, a strict CSP (`default-src 'none'`,
   `script-src 'self'`, `connect-src 'none'`, no inline script), navigation and `webview` denied, every permission refused,
   developer tools off in packaged builds, and **Electron fuses** (no run-as-node, no inspector, only load code from the app archive).
-- **Supply chain:** one runtime dependency, `npm audit` in CI, CodeQL, Dependabot.
+- **Supply chain:** one runtime dependency; CI and releases fail on any high-severity advisory in **any** dependency (including Electron); CodeQL; Dependabot.
 
 ### Honest limits
 
@@ -489,7 +489,7 @@ gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is t
 
 | Level | What | Result |
 |---|---|---|
-| **Static analysis** | ESLint; `npm audit` | 0 lint problems · 0 production-dependency vulnerabilities |
+| **Static analysis** | ESLint; `npm audit` | 0 lint problems · 0 high or critical advisories (6 moderate, build-tool only) |
 | **Unit tests** | 66 tests, real encrypted files, no mocked crypto | **66 / 66 pass** · 95.9% line and 85.5% branch coverage of the modules they load |
 | **End-to-end** | 35 checks driving the real app over DevTools | **35 / 35 pass** on the source, unpacked and portable builds, with **zero** console errors under the strict CSP |
 | **Live auto-type** | 11 scenarios typing real keystrokes into a stand-in login window | 10 / 11 pass; the one failure was another program's window stealing focus |
@@ -498,13 +498,13 @@ gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is t
 | **Performance** | A 5,000-item vault | Unlock about 0.5 s (scrypt, on purpose) · save 15 ms · health analysis 0.4 s |
 | **Security** | Tamper detection, throttling that survives restarts, stale-file guard, Electron fuses, the demo code's isolation | Pass; no penetration test or external audit |
 
-**What the testing found.** 18 defects were logged, 15 fixed, 1 mitigated and 2 open. Some of the more instructive ones:
+**What the testing found.** 18 defects were logged: 17 fixed and 1 mitigated. Some of the more instructive ones:
 
 - A vault moved to another folder could not be moved *back* (the "normal location" button never copied it home).
 - The release build would have shipped only one file: the portable build **overwrote the installer** because both had the same name.
 - The default auto-type shortcut was already taken by another program, so the default changed and a fallback list was added.
 - Logins saved from a phone app had no usable website link.
-- A full `npm audit` flagged **Electron itself**, and the CI audit step would never have caught it because it skipped dev dependencies.
+- A full `npm audit` flagged **Electron itself** (the version shipped inside the app), and the CI audit step would never have caught it because it skipped dev dependencies. Electron was upgraded, and CI and releases now audit everything.
 
 **What was not tested**, stated plainly: only Windows 11 on one machine; the installer was built but not installed on a clean machine;
 the Samsung Pass importer was never run against a real export; accessibility was reviewed but not measured; and a larger scripted
@@ -552,7 +552,7 @@ app into an `app.asar`, leaves the one file that must stay on disk (`autotype.ps
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | push, pull request | Lint, unit tests, `npm audit` on production dependencies, a packaging build (Windows) |
+| [`ci.yml`](.github/workflows/ci.yml) | push, pull request | Lint, unit tests, `npm audit` on **all** dependencies (including Electron), a packaging build (Windows) |
 | [`codeql.yml`](.github/workflows/codeql.yml) | push, pull request, weekly | CodeQL JavaScript security analysis |
 | [`release.yml`](.github/workflows/release.yml) | a tag like `v1.0.0` | Lint, test, build the installer and portable exe, write `SHA256SUMS.txt`, attach them to a GitHub Release |
 | [`dependabot.yml`](.github/dependabot.yml) | weekly | Pull requests for npm and Actions updates |

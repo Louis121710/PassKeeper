@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Product** | PassKeeper 1.0.0, a local-first password manager for Windows (Electron) |
-| **Build under test** | Source at commit `46fcf42`; also the unpacked, portable and installer builds produced from it |
+| **Build under test** | Source at the commit titled "Upgrade Electron to 44.12.0…" (the latest on `main`), and the unpacked, portable and installer builds produced from it |
 | **Report date** | 2 December 2026 |
 | **Tested by** | Developer testing only. The test suites, scripts and this report were written and run with AI assistance (Claude Code); the project owner used the app with their own accounts, reviewed the results and reported defects (the owner-acceptance rows below). There was **no independent QA team and no external security audit**; this report says what was and was not covered so you can judge it for yourself. |
 | **Result** | **Pass for a personal / portfolio release**, with the open items and gaps listed in [section 11](#11-known-gaps-and-what-was-not-tested). Not a substitute for an independent security review. |
@@ -14,14 +14,14 @@
 
 | Level | What | Result |
 |---|---|---|
-| Static analysis | ESLint (flat config), `npm audit` | **0 lint problems.** 0 production-dependency vulnerabilities; findings in build tooling and in Electron itself are listed in [defects D-17 and D-18](#8-defects-found-and-what-happened-to-them) |
+| Static analysis | ESLint (flat config), `npm audit` | **0 lint problems.** 0 high or critical advisories after the Electron upgrade ([D-17 and D-18](#8-defects-found-and-what-happened-to-them)); 6 moderate findings remain in build tooling and are accepted |
 | Unit tests | 66 tests in 10 files (`node --test`) | **66 / 66 passed.** 95.9% line, 85.5% branch coverage of the modules they load |
 | Automated end-to-end | 35 checks driving the real app | **35 / 35 passed** on the source build, the unpacked build and the portable build |
 | Scripted live tests | Auto-type into a stand-in login window (11 scenarios) | **10 / 11 passed** in the last run; the one failure was caused by another program's window being in front, not by the product |
 | Exploratory / manual | First run, every screen in light and dark, dialogs, packaged-app checks | Completed; 6 low-severity and cosmetic defects found and fixed |
 | Owner acceptance | The owner used it with their own accounts and reported problems | 2 defects reported and addressed (D-01, D-02) |
 | Performance | Unlock, save, health analysis, import, TOTP on a 5,000-item vault | All well inside targets ([section 9](#9-performance)) |
-| Defects | 18 logged | 15 fixed, 1 mitigated and not reproduced, 2 open (D-17, D-18) |
+| Defects | 18 logged | 17 fixed, 1 mitigated and not reproduced, 0 open |
 
 ---
 
@@ -36,7 +36,7 @@
 | | |
 |---|---|
 | Operating system | Windows 11 Pro 10.0.26300 (one machine) |
-| Runtime | Node.js 22.21.0; Electron 44.5.1 (see D-17) |
+| Runtime | Node.js 22.21.0; Electron 44.12.0 (upgraded from 44.5.1, see D-17). The results below were produced or re-run on 44.12.0. |
 | Builds tested | Source (`npm start`/`npm run demo`), unpacked (`electron-builder --dir`), portable exe. The installer was **built** but **not install-tested**. |
 | Display | 1280×800 (default), 1000×700 (narrow), light and dark themes |
 | Network | Online, for the breach check and logo requests |
@@ -66,7 +66,7 @@ Most checks sit at the bottom of the pyramid, where they are fast and exact, wit
 |---|---|---|
 | Lint | `npx eslint . --max-warnings 0` | 0 errors, 0 warnings across `src`, `test` and `scripts` |
 | Production dependency audit | `npm audit --omit=dev` | 0 vulnerabilities (the single runtime dependency is jsQR) |
-| Full dependency audit | `npm audit` | 11 findings, all in dev dependencies, **including Electron itself**. See D-17 and D-18. |
+| Full dependency audit | `npm audit` | Before: 11 findings including **Electron itself** (high) and `tar`, `cross-spawn`, `undici` (see D-17, D-18). After the upgrade and fixes: **0 high, 0 critical, 6 moderate** (`minimatch` inside the electron-builder chain, build-time only) |
 | CodeQL | `.github/workflows/codeql.yml` | Configured; **not run yet** because the repository has not been pushed |
 
 ## 6. Unit tests (66)
@@ -185,10 +185,10 @@ Severity is the tester's own judgement.
 | D-14 | A stray focus rectangle showed inside the quick-launch search box | Cosmetic | Visual review | **Fixed** |
 | D-15 | Action buttons in the auto-type chooser wrapped their labels | Cosmetic | Visual review | **Fixed** |
 | D-16 | The "Open security page" buttons were a column of loud solid buttons | Cosmetic | Visual review | **Fixed** (quiet until hovered) |
-| D-17 | **Electron 44.5.1 is affected by GHSA-jr5w-w6x2-84p9** (CVSS 7.4, compromised intermediate certificates), fixed in 44.9.1. Electron ships inside the app, so this is a runtime exposure | **High** | Full `npm audit` | **Open.** Upgrade to the latest 44.x (44.12.0) is planned and must be followed by a full re-test |
-| D-18 | The CI audit step used `--omit=dev`, and Electron is a dev dependency, so CI would never have caught D-17 | Medium | Analysis of D-17 | **Open.** CI should audit all dependencies |
+| D-17 | **Electron 44.5.1 is affected by GHSA-jr5w-w6x2-84p9** (CVSS 7.4, compromised intermediate certificates), fixed in 44.9.1. Electron ships inside the app, so this was a runtime exposure | **High** | Full `npm audit` | **Fixed:** upgraded to Electron 44.12.0; the unit, end-to-end (source, unpacked and portable) and packaging checks were all re-run and pass |
+| D-18 | The CI audit step used `--omit=dev`, and Electron is a dev dependency, so CI would never have caught D-17 | Medium | Analysis of D-17 | **Fixed:** CI and the release workflow now run `npm audit --audit-level=high` on all dependencies |
 
-**Accepted risk:** the remaining audit findings (`tar`, `cross-spawn`, `undici`, `minimatch`, `fast-uri` and the electron-builder chain) are in build-time tooling only and are not shipped in the app. The non-breaking updates will be applied with D-17; those that would require downgrading electron-builder are accepted and recorded here.
+**Accepted risk:** six moderate findings remain (`minimatch` and the packages that depend on it inside electron-builder). They are in build-time tooling only and are not shipped in the app; fixing them would mean downgrading electron-builder to an older major version, which is worse. A patched `tar` (8.x) is forced with an npm `overrides` entry, and the installer and portable builds were rebuilt and re-tested with it.
 
 ## 9. Performance
 
@@ -220,7 +220,7 @@ Result: well inside what a person would notice. The half-second unlock is the in
 | Run-as-node and the Node inspector are off in packaged builds | See 7.4 | Pass |
 | The demo code cannot reach the real vault | End-to-end: the real window stays locked and the attempt is not counted | Pass |
 | Production dependency vulnerabilities | `npm audit --omit=dev` | 0 |
-| Electron runtime vulnerability | `npm audit` | **Found (D-17)** |
+| Electron runtime vulnerability | `npm audit` | Found (D-17), **fixed** by upgrading to 44.12.0 and re-tested |
 
 **Not performed:** penetration testing, fuzzing of the importers and parsers, memory forensics of a running process, side-channel analysis, and any review by a third party.
 
@@ -248,6 +248,7 @@ Things that went wrong while testing, recorded so the results can be trusted.
 | I-04 | A check launched the packaged app on the machine's real profile | A stray window; no data changed | Always pass a throwaway data folder |
 | I-05 | A fixed 3-second wait in a test was too short for the slower portable build | One false failure | The test now polls instead of sleeping |
 | I-06 | A debugger left attached to a test instance kept it from exiting | Made D-07 look worse than it was; the cleanup was hardened anyway | Detach tools before judging shutdown behaviour |
+| I-07 | Upgrading Electron failed because the owner's own copy of PassKeeper (on their real profile) had Electron's files locked | The upgrade was blocked; after the owner asked for it to be quit, the tester stopped that process. The vault file was checked afterwards and was intact | Check what is running from `node_modules` before upgrading, and never stop it without being asked |
 
 ## 13. Exit criteria
 
@@ -258,7 +259,7 @@ Things that went wrong while testing, recorded so the results can be trusted.
 | No console errors under the strict CSP | 0 | Met |
 | Lint clean | 0 problems | Met |
 | No open Critical or High **functional** defects | 0 | Met |
-| No known vulnerability in shipped code | 0 | **Not met (D-17)** |
+| No known vulnerability in shipped code | 0 | Met (after D-17 was fixed) |
 | Installer verified on a clean machine | Done | **Not met** |
 
 ## 14. How to reproduce

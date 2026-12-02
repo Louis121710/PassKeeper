@@ -25,8 +25,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - name: Dependency audit (production dependencies)
-        run: npm audit --omit=dev --audit-level=high
+      # Electron is a devDependency in package.json but it ships inside the app, so audit EVERYTHING, not just --omit=dev.
+      # (An earlier version of this step skipped dev dependencies and would not have caught a vulnerable Electron.)
+      - name: Dependency audit (all dependencies, including Electron)
+        run: npm audit --audit-level=high
       - name: Build an unpacked app (proves packaging and fuses work)
         run: npx electron-builder --dir --win
         env:
