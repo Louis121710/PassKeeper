@@ -10,7 +10,7 @@
 [![CodeQL](https://github.com/Louis121710/PassKeeper/actions/workflows/codeql.yml/badge.svg)](https://github.com/Louis121710/PassKeeper/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/Louis121710/PassKeeper?include_prereleases&label=release)](https://github.com/Louis121710/PassKeeper/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Electron](https://img.shields.io/badge/Electron-44-47848f?logo=electron&logoColor=white)
+![Electron](https://img.shields.io/badge/Electron-45-47848f?logo=electron&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-20%2B-339933?logo=node.js&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078d4)
 
@@ -226,7 +226,7 @@ means less supply-chain risk, which matters for a password manager.
 
 | Technology | Version | Used for | Why this and not something else |
 |---|---|---|---|
-| [**Electron**](https://www.electronjs.org) | 44 | The desktop shell: windows, tray, global shortcuts, screen capture, OS keychain (`safeStorage`) | It gives a real desktop app from web skills, with system-wide shortcuts and a tray. The cost (size, memory) is accepted and mitigated by hardening (below). |
+| [**Electron**](https://www.electronjs.org) | 45 | The desktop shell: windows, tray, global shortcuts, screen capture, OS keychain (`safeStorage`) | It gives a real desktop app from web skills, with system-wide shortcuts and a tray. The cost (size, memory) is accepted and mitigated by hardening (below). |
 | **Node.js `crypto`** (built in) | bundled with Electron | AES-256-GCM, scrypt, HMAC, SHA-1, secure random | A vetted OpenSSL-backed implementation. No third-party crypto package is used. |
 | **Plain JavaScript, HTML and CSS** | ES2022 modules | The whole interface | No React, no bundler, no build step. The code that runs is the code in the repository, which makes a strict `script-src 'self'` Content-Security-Policy simple and the app easy to audit. |
 | [**jsQR**](https://github.com/cozmo/jsQR) | 1.4 | Reading QR codes from a screenshot or image | A small, dependency-free decoder. It is the **only** runtime dependency. |
@@ -240,13 +240,13 @@ means less supply-chain risk, which matters for a password manager.
 |---|---|
 | [**electron-builder**](https://www.electron.build) | The NSIS installer and the portable exe |
 | [**@electron/fuses**](https://github.com/electron/fuses) | Turns off run-as-node, the Node inspector and loading code from outside the app archive in packaged builds |
-| [**ESLint**](https://eslint.org) 9 (flat config) | Linting |
+| [**ESLint**](https://eslint.org) 10 (flat config) | Linting |
 | **`node:test`** (built in) | The unit tests: no Jest or Mocha |
 | **Chrome DevTools Protocol** | The end-to-end smoke test and the screenshot script drive the real app over a debug port, with no Selenium or Playwright |
 | [**GitHub Actions**](https://github.com/features/actions) | CI (lint, tests, audit, build), CodeQL security scanning, tag-triggered releases |
 | **Dependabot** | Weekly dependency update pull requests |
 
-The whole source is about **6,400 lines** of JavaScript, CSS and HTML, with **66 unit tests** and a **35-check end-to-end test**.
+The whole source is about **6,400 lines** of JavaScript, CSS and HTML, with **66 unit tests**, a **35-check end-to-end smoke test** and **72 regression checks**.
 
 ---
 
@@ -491,7 +491,8 @@ gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is t
 |---|---|---|
 | **Static analysis** | ESLint; `npm audit` | 0 lint problems · 0 high or critical advisories (6 moderate, build-tool only) |
 | **Unit tests** | 66 tests, real encrypted files, no mocked crypto | **66 / 66 pass** · 95.9% line and 85.5% branch coverage of the modules they load |
-| **End-to-end** | 35 checks driving the real app over DevTools | **35 / 35 pass** on the source, unpacked and portable builds, with **zero** console errors under the strict CSP |
+| **End-to-end smoke** | 35 checks driving the real app over DevTools | **35 / 35 pass** on the source, unpacked, portable and *installed* builds, with **zero** console errors under the strict CSP |
+| **Regression** | 72 checks in two suites: first run, recovery key, trash and undo, import, backup and restore, moving the vault, the tray, the throttle | **72 / 72 pass** |
 | **Live auto-type** | 11 scenarios typing real keystrokes into a stand-in login window | 10 / 11 pass; the one failure was another program's window stealing focus |
 | **Exploratory and visual** | First run, every screen in light and dark, packaged-app checks | Complete |
 | **Owner acceptance** | Used with real accounts by the project owner | 2 defects reported, both addressed |
@@ -506,14 +507,15 @@ gaps. The full write-up is the [**test report**](docs/TEST-REPORT.md); this is t
 - Logins saved from a phone app had no usable website link.
 - A full `npm audit` flagged **Electron itself** (the version shipped inside the app), and the CI audit step would never have caught it because it skipped dev dependencies. Electron was upgraded, and CI and releases now audit everything.
 
-**What was not tested**, stated plainly: only Windows 11 on one machine; the installer was built but not installed on a clean machine;
-the Samsung Pass importer was never run against a real export; accessibility was reviewed but not measured; and a larger scripted
-UI suite that passed before the redesign was lost and not yet rebuilt. Details and the exit criteria are in the
+**What was not tested**, stated plainly: only Windows 11 on one machine; the installer was install-tested on the development machine but not on a clean one;
+the Samsung Pass importer was never run against a real export; accessibility was reviewed but not measured; and the live auto-type
+tests are not part of the repository. Details and the exit criteria are in the
 [test report](docs/TEST-REPORT.md).
 
 ```bash
 npm run lint && npm test            # static analysis and the 66 unit tests
-npm run test:e2e                    # the 35 end-to-end checks (opens windows)
+npm run test:e2e                    # the 35 end-to-end smoke checks (opens windows)
+npm run test:e2e:regression         # the 72 regression checks (opens windows)
 ```
 
 ---
@@ -528,8 +530,10 @@ npm run test:e2e                    # the 35 end-to-end checks (opens windows)
 | `npm run demo` | Run with invented data in a throwaway profile |
 | `npm test` | Run the 66 unit tests (`node --test`); add `-- --experimental-test-coverage` for coverage |
 | `npm run test:e2e` | Drive the real app and check 35 things; opens windows for a few minutes (Windows) |
+| `npm run test:e2e:regression` | 72 regression checks on a real profile: recovery, import, backup and restore, the tray, the throttle (source build) |
 | `npm run lint` | ESLint |
 | `npm run screenshots` | Regenerate `docs/screenshots` from the demo vault |
+| `npm run social-preview` | Regenerate `docs/social-preview.png`, the image GitHub shows when the repo is shared |
 | `npm run icons` | Rebuild the PNG, ICO and tray icons from `assets/icon.svg` |
 | `npm run pack` | Build an unpacked app into `dist/win-unpacked` (fast; good for testing packaging) |
 | `npm run dist` | Build the installer **and** the portable exe into `dist/` |

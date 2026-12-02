@@ -10,6 +10,7 @@ npm start         # run the app
 npm run demo      # run with invented data
 npm test          # unit tests (node:test)
 npm run test:e2e  # drives the real app in demo mode (Windows, opens a window)
+npm run test:e2e:regression   # 72 regression checks on a real profile (Windows, source build)
 npm run lint
 ```
 

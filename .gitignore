@@ -25,3 +25,6 @@ backups/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# private notes (not for the public repo)
+notes/

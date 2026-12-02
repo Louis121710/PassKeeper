@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Product** | PassKeeper 1.0.0, a local-first password manager for Windows (Electron) |
-| **Build under test** | Source at the commit titled "Upgrade Electron to 44.12.0…" (the latest on `main`), and the unpacked, portable and installer builds produced from it |
+| **Build under test** | Source at release `v1.0.0` (the latest on `main`), and the unpacked, portable and installer builds produced from it |
 | **Report date** | 2 December 2026 |
 | **Tested by** | Developer testing only. The test suites, scripts and this report were written and run with AI assistance (Claude Code); the project owner used the app with their own accounts, reviewed the results and reported defects (the owner-acceptance rows below). There was **no independent QA team and no external security audit**; this report says what was and was not covered so you can judge it for yourself. |
 | **Result** | **Pass for a personal / portfolio release**, with the open items and gaps listed in [section 11](#11-known-gaps-and-what-was-not-tested). Not a substitute for an independent security review. |
@@ -14,9 +14,10 @@
 
 | Level | What | Result |
 |---|---|---|
-| Static analysis | ESLint (flat config), `npm audit` | **0 lint problems.** 0 high or critical advisories after the Electron upgrade ([D-17 and D-18](#8-defects-found-and-what-happened-to-them)); 6 moderate findings remain in build tooling and are accepted |
+| Static analysis | ESLint 10 (flat config), `npm audit` | **0 lint problems.** 0 high or critical advisories ([D-17 and D-18](#8-defects-found-and-what-happened-to-them)); 6 moderate findings remain in build tooling and are accepted |
 | Unit tests | 66 tests in 10 files (`node --test`) | **66 / 66 passed.** 95.9% line, 85.5% branch coverage of the modules they load |
-| Automated end-to-end | 35 checks driving the real app | **35 / 35 passed** on the source build, the unpacked build and the portable build |
+| Automated end-to-end (smoke) | 35 checks driving the real app | **35 / 35 passed** on the source, unpacked, portable and **installed** builds |
+| Automated regression | 72 checks in two suites: first run, recovery, re-confirmation dialogs, import, backup and restore, moving the vault, the tray, the sign-in throttle | **72 / 72 passed** on the source build (section 7.5) |
 | Scripted live tests | Auto-type into a stand-in login window (11 scenarios) | **10 / 11 passed** in the last run; the one failure was caused by another program's window being in front, not by the product |
 | Exploratory / manual | First run, every screen in light and dark, dialogs, packaged-app checks | Completed; 6 low-severity and cosmetic defects found and fixed |
 | Owner acceptance | The owner used it with their own accounts and reported problems | 2 defects reported and addressed (D-01, D-02) |
@@ -36,8 +37,8 @@
 | | |
 |---|---|
 | Operating system | Windows 11 Pro 10.0.26300 (one machine) |
-| Runtime | Node.js 22.21.0; Electron 44.12.0 (upgraded from 44.5.1, see D-17). The results below were produced or re-run on 44.12.0. |
-| Builds tested | Source (`npm start`/`npm run demo`), unpacked (`electron-builder --dir`), portable exe. The installer was **built** but **not install-tested**. |
+| Runtime | Node.js 22.21.0; Electron 45.6.0 (upgraded 44.5.1 → 44.12.0 → 45.6.0, see D-17); ESLint 10. All results below were produced or re-run on this set. |
+| Builds tested | Source (`npm start`/`npm run demo`), unpacked (`electron-builder --dir`), portable exe, and the **installer** (installed silently to a temporary folder on the development machine, run, then uninstalled; **not** a clean machine) |
 | Display | 1280×800 (default), 1000×700 (narrow), light and dark themes |
 | Network | Online, for the breach check and logo requests |
 | Test data | **Synthetic only.** Automated tests create throwaway vaults in temporary folders. Demo mode uses invented accounts. No real credential is used by any test. |
@@ -155,13 +156,24 @@ Auto-type presses real keys into other programs, so it was tested against a stan
 |---|---|---|
 | The packaged app boots under the strict CSP | Launch the unpacked exe, read `window.__pkBooted` | Pass |
 | The bundled fonts load from inside the app archive | `document.fonts.check` in the packaged build | Pass |
-| Electron fuse: run-as-node is off | Start the exe with `ELECTRON_RUN_AS_NODE=1 … -e "console.log(…)"` | The app opened normally instead of running the script: **pass** |
-| Electron fuse: the Node inspector is off | Try to reach port 9229 | Closed: **pass** |
+| Electron fuse: run-as-node is off | Start the exe with `ELECTRON_RUN_AS_NODE=1 … -e "console.log(…)"` and a throwaway demo profile | The app opened normally instead of running the script: **pass** (re-verified on Electron 45.6.0 with `@electron/fuses` 2) |
+| Electron fuse: the Node inspector is off | Try to reach port 9229 | Closed: **pass** (re-verified on Electron 45.6.0) |
 | The helper script is unpacked from the archive | List `resources/app.asar.unpacked` | `autotype.ps1` present: **pass** |
 | "Try the demo" works from the packaged build | Click it in the unpacked packaged app | A separate demo instance starts: **pass** |
 | Exe carries the new icon | Extract the exe's icon | Pass |
 | Installer and portable builds are two different files | `npm run dist` | **Fail, then fixed** (D-08) |
-| Installer installs and uninstalls on a clean machine | | **Not tested** |
+| Installer installs, runs and uninstalls | `Setup.exe /S /D=<temp folder>`, run the 35-check smoke suite against the installed app, then `Uninstall PassKeeper.exe /S` | **Pass on the development machine:** exit code 0; files laid out; `autotype.ps1` unpacked; a Start-menu entry and an uninstall entry (version 1.0.0, publisher "Louis Venter") created, then removed; install folder removed; the installed app passed 35 / 35; the real vault files were **byte-for-byte identical** before and after. This was **not** a clean machine or a fresh VM. |
+
+### 7.5 Regression suites (72 checks)
+
+Run with `npm run test:e2e:regression`. Both suites drive a **real** (not demo) profile in a throwaway folder, and they replace the native file dialogs from the main process (which needs the Node inspector, so they run on the source build only).
+
+| Suite | Checks | What it covers |
+|---|---:|---|
+| `regression-vault.js` | 32 | First-run wizard (too-short and mismatched passwords refused; recovery key shown once and confirmed; "Open my vault" locked until the key is saved); onboarding checklist; the four item types saved with tags; type and tag filters; search by text and by tag, ignoring case; weak-password flag; the item drawer and Esc; trash with Undo, restore from trash, and "Delete forever" asking first; every page opens; no console errors |
+| `regression-account.js` | 40 | Recovery (wrong key refused, sloppily typed key accepted, data survives); wrong passwords then the right one with the failed-attempts notice; Export asks for the password, a wrong one stays in the dialog, the right one writes the file; showing a 2-step setup key asks for the password; the password check switching off (needs the password) and on (immediate); Bitwarden import with 2-step keys; manual backup; restore asks first, and the later change is gone; moving the vault to another folder and back; the security log; help; site-logo setting; closing the window keeps PassKeeper in the tray, locked, and a second launch brings it back; five wrong passwords force a wait that survives a reload |
+
+These replace an earlier, larger scripted suite that was lost with a temporary folder (see section 11). The rebuilt suites cover the same flows and add checks for the wizard's validation, search by tag and the vault-file export content.
 
 ## 8. Defects found, and what happened to them
 
@@ -185,7 +197,7 @@ Severity is the tester's own judgement.
 | D-14 | A stray focus rectangle showed inside the quick-launch search box | Cosmetic | Visual review | **Fixed** |
 | D-15 | Action buttons in the auto-type chooser wrapped their labels | Cosmetic | Visual review | **Fixed** |
 | D-16 | The "Open security page" buttons were a column of loud solid buttons | Cosmetic | Visual review | **Fixed** (quiet until hovered) |
-| D-17 | **Electron 44.5.1 is affected by GHSA-jr5w-w6x2-84p9** (CVSS 7.4, compromised intermediate certificates), fixed in 44.9.1. Electron ships inside the app, so this was a runtime exposure | **High** | Full `npm audit` | **Fixed:** upgraded to Electron 44.12.0; the unit, end-to-end (source, unpacked and portable) and packaging checks were all re-run and pass |
+| D-17 | **Electron 44.5.1 is affected by GHSA-jr5w-w6x2-84p9** (CVSS 7.4, compromised intermediate certificates), fixed in 44.9.1. Electron ships inside the app, so this was a runtime exposure | **High** | Full `npm audit` | **Fixed:** upgraded to Electron 44.12.0, and later to 45.6.0 in a full dependency refresh; the unit, end-to-end and packaging checks were re-run on both and pass |
 | D-18 | The CI audit step used `--omit=dev`, and Electron is a dev dependency, so CI would never have caught D-17 | Medium | Analysis of D-17 | **Fixed:** CI and the release workflow now run `npm audit --audit-level=high` on all dependencies |
 
 **Accepted risk:** six moderate findings remain (`minimatch` and the packages that depend on it inside electron-builder). They are in build-time tooling only and are not shipped in the app; fixing them would mean downgrading electron-builder to an older major version, which is worse. A patched `tar` (8.x) is forced with an npm `overrides` entry, and the installer and portable builds were rebuilt and re-tested with it.
@@ -220,15 +232,15 @@ Result: well inside what a person would notice. The half-second unlock is the in
 | Run-as-node and the Node inspector are off in packaged builds | See 7.4 | Pass |
 | The demo code cannot reach the real vault | End-to-end: the real window stays locked and the attempt is not counted | Pass |
 | Production dependency vulnerabilities | `npm audit --omit=dev` | 0 |
-| Electron runtime vulnerability | `npm audit` | Found (D-17), **fixed** by upgrading to 44.12.0 and re-tested |
+| Electron runtime vulnerability | `npm audit` | Found (D-17), **fixed** by upgrading (44.12.0, then 45.6.0) and re-tested |
 
 **Not performed:** penetration testing, fuzzing of the importers and parsers, memory forensics of a running process, side-channel analysis, and any review by a third party.
 
 ## 11. Known gaps and what was not tested
 
-1. **Regression gap.** A larger scripted UI suite (61 checks covering the wizard, recovery key, onboarding, item types, tags, trash and undo, re-confirmation dialogs, throttle, import, backup and restore, moving the vault, the security log, site logos and the tray) passed repeatedly **before** the visual redesign, but those scripts were lost with a temporary folder and were **not re-run afterwards**. The redesign changed styles, icons and markup, and one line of interface logic. Afterwards, the 35-check smoke test, a manual walk-through of the wizard to an empty vault, and a visual review of every screen were done instead. **Rebuilding that suite inside the repository is the highest-value next test task.**
-2. **Auto-type** live tests are not in the repository and were not re-run after the redesign (see 7.2). The tray was verified by hand only.
-3. **The installer** was built but never installed and uninstalled on a clean machine.
+1. **Regression coverage was rebuilt, with limits.** A larger scripted UI suite that passed before the redesign was lost with a temporary folder, and has been rebuilt inside the repository as two suites (72 checks, section 7.5). They run on the source build only (they need the Node inspector, which packaged builds switch off). Not covered by them: fetching site logos over the network, and creating a profile *with* a PIN through the wizard (the PIN keypad is covered by the demo-code checks in the smoke suite).
+2. **Auto-type** live tests (real keystrokes into a stand-in window) are not in the repository and were not re-run after the redesign or the Electron upgrades (see 7.2). The tray is now covered by the regression suite on the source build.
+3. **The installer** was install-tested only on the development machine (a silent install to a temporary folder, then an uninstall), not on a clean machine or a fresh VM, and its interactive pages (folder picker, SmartScreen prompt) were not exercised.
 4. **The Samsung Pass importer** was written to the documented format and tested only with a synthetic file, never a real export.
 5. **QR scanning** of a screen was verified manually by the owner with a real account, but is not automated.
 6. **The update check** was tested only for the placeholder guard, never against a real published release.
@@ -249,6 +261,7 @@ Things that went wrong while testing, recorded so the results can be trusted.
 | I-05 | A fixed 3-second wait in a test was too short for the slower portable build | One false failure | The test now polls instead of sleeping |
 | I-06 | A debugger left attached to a test instance kept it from exiting | Made D-07 look worse than it was; the cleanup was hardened anyway | Detach tools before judging shutdown behaviour |
 | I-07 | Upgrading Electron failed because the owner's own copy of PassKeeper (on their real profile) had Electron's files locked | The upgrade was blocked; after the owner asked for it to be quit, the tester stopped that process. The vault file was checked afterwards and was intact | Check what is running from `node_modules` before upgrading, and never stop it without being asked |
+| I-08 | The vault regression suite crashed at the end, before printing its summary, because it tried to delete its profile folder while Chromium still had files open | One false "no result" run; all 32 checks had passed | Clean-up must tolerate files still in use and must never hide the result |
 
 ## 13. Exit criteria
 
@@ -260,7 +273,7 @@ Things that went wrong while testing, recorded so the results can be trusted.
 | Lint clean | 0 problems | Met |
 | No open Critical or High **functional** defects | 0 | Met |
 | No known vulnerability in shipped code | 0 | Met (after D-17 was fixed) |
-| Installer verified on a clean machine | Done | **Not met** |
+| Installer installs, runs and uninstalls | Done | Met on the development machine (not a clean machine) |
 
 ## 14. How to reproduce
 
@@ -269,7 +282,8 @@ npm install
 npm run lint                                           # static analysis
 npm test                                               # 66 unit tests
 node --test --experimental-test-coverage               # with the coverage table in section 6
-npm run test:e2e                                       # 35 end-to-end checks (opens windows)
+npm run test:e2e                                       # 35 end-to-end smoke checks (opens windows)
+npm run test:e2e:regression                            # 72 regression checks (source build, opens windows)
 npm run pack
 PK_EXE=dist/win-unpacked/PassKeeper.exe npm run test:e2e   # the same checks on the packaged build
 npm audit --omit=dev                                   # production dependencies

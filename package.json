@@ -40,7 +40,8 @@
     "dist": "electron-builder --win nsis portable",
     "test:e2e": "node scripts/e2e/smoke.js",
     "screenshots": "node scripts/screenshots.js",
-    "test:e2e:regression": "node scripts/e2e/regression-vault.js && node scripts/e2e/regression-account.js"
+    "test:e2e:regression": "node scripts/e2e/regression-vault.js && node scripts/e2e/regression-account.js",
+    "social-preview": "node scripts/social-preview.js"
   },
   "build": {
     "appId": "com.passkeeper.app",
